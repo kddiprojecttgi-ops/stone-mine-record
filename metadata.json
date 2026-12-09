@@ -1,0 +1,6 @@
+{
+  "name": "Stone Mine Record",
+  "description": "Responsive Stone Mine Record ledger with independent column filtering, dropdown management, PDF printing, and Supabase sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

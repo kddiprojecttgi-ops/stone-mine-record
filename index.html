@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stone Mine Record — ကျောက်မိုင်း မှတ်တမ်းစာရင်း</title>
+    <meta
+      name="description"
+      content="Responsive Stone Mine Record ledger with independent column filtering, dropdown management, PDF printing, and Supabase sync."
+    />
+    <meta property="og:title" content="Stone Mine Record" />
+    <meta
+      property="og:description"
+      content="Responsive Stone Mine Record ledger with independent column filtering, dropdown management, PDF printing, and Supabase sync."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="apple-touch-icon" href="/assets/icons/stone-icon.jpg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ကျောက်စာရင်း" />
+  </head>
+  <body>
+    <!-- Top Header with Title Row + Shortcut Bar -->
+    <header class="top-bar no-print">
+      <div class="container top-bar-inner">
+        <a href="#top" class="brand-wordmark" data-str="appTitle">ကျောက်မိုင်း မှတ်တမ်းစာရင်း</a>
+
+        <div class="top-actions">
+          <button type="button" id="reload-page-btn" class="btn btn-primary">
+            <svg
+              class="btn-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span data-str="reloadPageBtn">ပြန်လည်စတင်မည်</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="shortcut-bar-wrap">
+        <nav class="container shortcut-bar" aria-label="Section shortcuts">
+          <a href="#add-record-section" class="shortcut-text-link" data-str="shortcutAddRecord">မှတ်တမ်းထည့်ရန်</a>
+          <a href="#records-section" class="shortcut-text-link" data-str="shortcutRecordsTable">မှတ်တမ်းဇယား</a>
+          <a href="#dropdown-section" class="shortcut-text-link" data-str="shortcutManageDropdowns">စာရင်းများစီမံခန့်ခွဲရန်</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top" class="container main-content">
+      <p
+        id="connection-status"
+        class="connection-status is-connecting no-print"
+        role="status"
+        aria-live="polite"
+        data-str="connectionConnecting"
+      >
+        အင်တာနက်ချိတ်ဆက်နေသည် (ချိတ်မရလျှင် VPN သုံးပါ)
+      </p>
+
+      <!-- Supabase Setup Notice (hidden automatically when tables exist) -->
+      <section id="supabase-notice" class="notice-banner no-print" hidden>
+        <div class="notice-content">
+          <strong id="supabase-notice-title" data-str="supabaseNoticeTitle"></strong>
+          <p id="supabase-notice-desc" data-str="supabaseNoticeDesc"></p>
+        </div>
+        <div class="notice-actions">
+          <button type="button" id="copy-sql-btn" class="btn btn-secondary" data-str="copySqlBtn">
+            SQL Code ကူးယူမည်
+          </button>
+          <button type="button" id="retry-sync-btn" class="btn btn-primary" data-str="retrySyncBtn">
+            ပြန်လည်ချိတ်ဆက်မည်
+          </button>
+        </div>
+      </section>
+
+      <!-- Form Above Table: Add New Stone Mine Record -->
+      <section id="add-record-section" class="surface-section no-print" aria-labelledby="add-record-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="add-record-heading" class="section-title" data-str="addRecordTitle">မှတ်တမ်းအသစ် ထည့်သွင်းရန်</h2>
+          </div>
+        </div>
+
+        <form id="add-record-form" class="record-form" novalidate>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="rec-date" class="field-label">
+                <span data-str="fields.date">နေ့စွဲ</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <input type="date" id="rec-date" name="record_date" class="form-control mono-input" required />
+            </div>
+
+            <div class="field-group">
+              <label for="rec-truck" class="field-label">
+                <span data-str="fields.truckNumber">ကားနံပါတ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="rec-truck" name="truck_number" class="form-control" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="rec-quarry" class="field-label">
+                <span data-str="fields.quarryName">ကျောက်ကွင်း</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="rec-quarry" name="quarry_name" class="form-control" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="rec-size" class="field-label">
+                <span data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="rec-size" name="stone_size" class="form-control" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="rec-kyin" class="field-label">
+                <span data-str="fields.kyin">ကျင်း</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="rec-kyin" name="kyin" class="form-control" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="rec-kiln" class="field-label">
+                <span data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="rec-kiln" name="kiln_number" class="form-control" required></select>
+            </div>
+
+            <div class="field-group field-group-wide">
+              <label for="rec-remark" class="field-label" data-str="fields.remark">မှတ်ချက်</label>
+              <input
+                type="text"
+                id="rec-remark"
+                name="remark"
+                class="form-control"
+                data-str-placeholder="remarkPlaceholder"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <p id="add-record-error" class="form-error" role="alert" hidden></p>
+            <div class="form-buttons">
+              <button type="button" id="reset-record-btn" class="btn btn-secondary" data-str="resetFormBtn">
+                ပြန်ရှင်းမည်
+              </button>
+              <button type="submit" id="submit-record-btn" class="btn btn-primary" data-str="addRecordBtn">
+                မှတ်တမ်းသိမ်းမည်
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Records Table Section -->
+      <section id="records-section" class="surface-section" aria-labelledby="records-heading">
+        <!-- Print-Only Report Header -->
+        <div class="print-header">
+          <h1 id="print-title" data-str="printReportTitle"></h1>
+          <div class="print-meta">
+            <span id="print-date-meta"></span>
+            <span aria-hidden="true">·</span>
+            <span id="print-count-meta"></span>
+            <span aria-hidden="true">·</span>
+            <span id="print-filter-meta"></span>
+          </div>
+        </div>
+
+        <div class="table-toolbar no-print">
+          <div class="toolbar-left">
+            <h2 id="records-heading" class="section-title" data-str="recordsTitle">မှတ်တမ်းများ စာရင်း</h2>
+            <p id="records-count-text" class="records-meta"></p>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" id="clear-filters-btn" class="btn btn-secondary" hidden data-str="clearFiltersBtn">
+              စစ်ထုတ်မှု ရှင်းမည်
+            </button>
+            <button type="button" id="table-print-btn" class="btn btn-secondary" data-str="printPdfBtn">
+              PDF ထုတ်မည် / Print
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll-wrap">
+          <table id="records-table" class="records-table">
+            <thead>
+              <tr class="header-row">
+                <th scope="col" class="col-no">
+                  <span class="th-title" data-str="fields.no">No</span>
+                </th>
+                <th scope="col" class="col-date">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.date">နေ့စွဲ</span>
+                    <input
+                      type="date"
+                      id="filter-date"
+                      class="filter-date-input mono-input no-print"
+                      data-filter="date"
+                      aria-label="Filter by date"
+                    />
+                    <div class="date-range-filters no-print">
+                      <label class="date-range-row">
+                        <span class="date-range-label" data-str="filterDateStart">စရက်</span>
+                        <input
+                          type="date"
+                          id="filter-date-start"
+                          class="filter-date-input mono-input"
+                          data-filter="dateStart"
+                          aria-label="Start date"
+                        />
+                      </label>
+                      <label class="date-range-row">
+                        <span class="date-range-label" data-str="filterDateEnd">ဆုံးရက်</span>
+                        <input
+                          type="date"
+                          id="filter-date-end"
+                          class="filter-date-input mono-input"
+                          data-filter="dateEnd"
+                          aria-label="End date"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.truckNumber">ကားနံပါတ်</span>
+                    <select
+                      id="filter-truck"
+                      class="filter-select no-print"
+                      data-filter="truck_number"
+                      aria-label="Filter by truck number"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.quarryName">ကျောက်ကွင်း</span>
+                    <select
+                      id="filter-quarry"
+                      class="filter-select no-print"
+                      data-filter="quarry_name"
+                      aria-label="Filter by quarry"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
+                    <select
+                      id="filter-size"
+                      class="filter-select no-print"
+                      data-filter="stone_size"
+                      aria-label="Filter by stone size"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col" class="col-kyin">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.kyin">ကျင်း</span>
+                    <select
+                      id="filter-kyin"
+                      class="filter-select mono-input no-print"
+                      data-filter="kyin"
+                      aria-label="Filter by kyin"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
+                    <select
+                      id="filter-kiln"
+                      class="filter-select no-print"
+                      data-filter="kiln_number"
+                      aria-label="Filter by kiln number"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col" class="col-remark">
+                  <div class="th-filter-wrap">
+                    <span class="th-title" data-str="fields.remark">မှတ်ချက်</span>
+                    <select
+                      id="filter-remark"
+                      class="filter-select no-print"
+                      data-filter="remark"
+                      aria-label="Filter by remark"
+                    ></select>
+                  </div>
+                </th>
+                <th scope="col" class="col-actions no-print">
+                  <span class="th-title" data-str="fields.actions">လုပ်ဆောင်ချက်</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="records-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty / Loading States -->
+        <div id="table-state" class="table-state no-print" hidden>
+          <p id="table-state-title" class="state-title"></p>
+          <p id="table-state-desc" class="state-desc"></p>
+        </div>
+      </section>
+
+      <!-- Form Under Table: Manage Dropdown Options -->
+      <section id="dropdown-section" class="surface-section no-print" aria-labelledby="dropdown-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="dropdown-heading" class="section-title" data-str="dropdownSectionTitle">
+              Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်
+            </h2>
+            <p class="section-desc" data-str="dropdownSectionDesc"></p>
+          </div>
+        </div>
+
+        <form id="dropdown-manager-form" class="dropdown-manager-form" novalidate>
+          <div class="dropdown-grid">
+            <!-- Truck Number Options -->
+            <div class="dropdown-panel" data-category="truck_number">
+              <label for="opt-input-truck" class="field-label" data-str="fields.truckNumber">ကားနံပါတ်</label>
+              <div class="inline-add-row">
+                <input
+                  type="text"
+                  id="opt-input-truck"
+                  class="form-control"
+                  data-category-input="truck_number"
+                  data-str-placeholder="dropdownInputPlaceholders.truckNumber"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-add-opt"
+                  data-add-category="truck_number"
+                  data-str="addItemBtn"
+                >
+                  ထည့်မည်
+                </button>
+              </div>
+              <ul class="option-list" id="opt-list-truck_number" aria-label="Truck number options"></ul>
+            </div>
+
+            <!-- Quarry Name Options -->
+            <div class="dropdown-panel" data-category="quarry_name">
+              <label for="opt-input-quarry" class="field-label" data-str="fields.quarryName">ကျောက်ကွင်း</label>
+              <div class="inline-add-row">
+                <input
+                  type="text"
+                  id="opt-input-quarry"
+                  class="form-control"
+                  data-category-input="quarry_name"
+                  data-str-placeholder="dropdownInputPlaceholders.quarryName"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-add-opt"
+                  data-add-category="quarry_name"
+                  data-str="addItemBtn"
+                >
+                  ထည့်မည်
+                </button>
+              </div>
+              <ul class="option-list" id="opt-list-quarry_name" aria-label="Quarry options"></ul>
+            </div>
+
+            <!-- Stone Size Options -->
+            <div class="dropdown-panel" data-category="stone_size">
+              <label for="opt-input-size" class="field-label" data-str="fields.stoneSize">ကျောက်ဆိုဒ်</label>
+              <div class="inline-add-row">
+                <input
+                  type="text"
+                  id="opt-input-size"
+                  class="form-control"
+                  data-category-input="stone_size"
+                  data-str-placeholder="dropdownInputPlaceholders.stoneSize"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-add-opt"
+                  data-add-category="stone_size"
+                  data-str="addItemBtn"
+                >
+                  ထည့်မည်
+                </button>
+              </div>
+              <ul class="option-list" id="opt-list-stone_size" aria-label="Stone size options"></ul>
+            </div>
+
+            <!-- Kyin Options -->
+            <div class="dropdown-panel" data-category="kyin">
+              <label for="opt-input-kyin" class="field-label" data-str="fields.kyin">ကျင်း</label>
+              <div class="inline-add-row">
+                <input
+                  type="text"
+                  id="opt-input-kyin"
+                  class="form-control"
+                  data-category-input="kyin"
+                  data-str-placeholder="dropdownInputPlaceholders.kyin"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-add-opt"
+                  data-add-category="kyin"
+                  data-str="addItemBtn"
+                >
+                  ထည့်မည်
+                </button>
+              </div>
+              <ul class="option-list" id="opt-list-kyin" aria-label="Kyin options"></ul>
+            </div>
+
+            <!-- Kiln Number Options -->
+            <div class="dropdown-panel" data-category="kiln_number">
+              <label for="opt-input-kiln" class="field-label" data-str="fields.kilnNumber">ဖိုနံပါတ်</label>
+              <div class="inline-add-row">
+                <input
+                  type="text"
+                  id="opt-input-kiln"
+                  class="form-control"
+                  data-category-input="kiln_number"
+                  data-str-placeholder="dropdownInputPlaceholders.kilnNumber"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-add-opt"
+                  data-add-category="kiln_number"
+                  data-str="addItemBtn"
+                >
+                  ထည့်မည်
+                </button>
+              </div>
+              <ul class="option-list" id="opt-list-kiln_number" aria-label="Kiln number options"></ul>
+            </div>
+          </div>
+
+          <div class="dropdown-form-footer">
+            <button type="submit" class="btn btn-primary" data-str="addAllFilledBtn">
+              ဖြည့်ထားသည်များ အားလုံးထည့်မည်
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Edit Record Modal -->
+    <div id="edit-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 id="edit-modal-title" class="modal-title" data-str="editModalTitle">မှတ်တမ်း ပြင်ဆင်ရန်</h3>
+          <button type="button" class="modal-close-btn" id="edit-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <form id="edit-record-form" class="modal-body" novalidate>
+          <input type="hidden" id="edit-rec-id" />
+          <div class="modal-grid">
+            <div class="field-group">
+              <label for="edit-rec-date" class="field-label">
+                <span data-str="fields.date">နေ့စွဲ</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <input type="date" id="edit-rec-date" class="form-control mono-input" required />
+            </div>
+            <div class="field-group">
+              <label for="edit-rec-truck" class="field-label">
+                <span data-str="fields.truckNumber">ကားနံပါတ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="edit-rec-truck" class="form-control" required></select>
+            </div>
+            <div class="field-group">
+              <label for="edit-rec-quarry" class="field-label">
+                <span data-str="fields.quarryName">ကျောက်ကွင်း</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="edit-rec-quarry" class="form-control" required></select>
+            </div>
+            <div class="field-group">
+              <label for="edit-rec-size" class="field-label">
+                <span data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="edit-rec-size" class="form-control" required></select>
+            </div>
+            <div class="field-group">
+              <label for="edit-rec-kyin" class="field-label">
+                <span data-str="fields.kyin">ကျင်း</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="edit-rec-kyin" class="form-control" required></select>
+            </div>
+            <div class="field-group">
+              <label for="edit-rec-kiln" class="field-label">
+                <span data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
+                <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <select id="edit-rec-kiln" class="form-control" required></select>
+            </div>
+            <div class="field-group field-group-full">
+              <label for="edit-rec-remark" class="field-label" data-str="fields.remark">မှတ်ချက်</label>
+              <input
+                type="text"
+                id="edit-rec-remark"
+                class="form-control"
+                data-str-placeholder="remarkPlaceholder"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+          <p id="edit-record-error" class="form-error" role="alert" hidden></p>
+          <div class="modal-footer">
+            <button type="button" id="edit-cancel-btn" class="btn btn-secondary" data-str="cancelBtn">မလုပ်တော့ပါ</button>
+            <button type="submit" id="edit-save-btn" class="btn btn-primary" data-str="saveChangesBtn">ပြင်ဆင်မှု သိမ်းမည်</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="confirm-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+      <div class="modal-dialog modal-dialog-sm">
+        <div class="modal-header">
+          <h3 id="confirm-modal-title" class="modal-title"></h3>
+          <button type="button" class="modal-close-btn" id="confirm-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-modal-message" class="confirm-message"></p>
+          <div class="modal-footer">
+            <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-str="cancelBtn">မလုပ်တော့ပါ</button>
+            <button type="button" id="confirm-delete-btn" class="btn btn-danger" data-str="confirmDeleteBtn">ဖျက်မည်</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+    <script type="module" src="/script.js"></script>
+  </body>
+</html>
