@@ -3,17 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stone Mine Record — ကျောက်မိုင်း မှတ်တမ်းစာရင်း</title>
+    <title>ကျောက်စာရင်း — Stone Mine Record</title>
     <meta
       name="description"
       content="Responsive Stone Mine Record ledger with independent column filtering, dropdown management, PDF printing, and Supabase sync."
     />
-    <meta property="og:title" content="Stone Mine Record" />
+    <meta property="og:title" content="ကျောက်စာရင်း" />
     <meta
       property="og:description"
       content="Responsive Stone Mine Record ledger with independent column filtering, dropdown management, PDF printing, and Supabase sync."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/icons/icon-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,8 +23,20 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/icon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/icon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/icons/icon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/icon-180x180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/assets/icons/icon-180x180.png" />
+    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="ကျောက်စာရင်း" />
+    <meta name="msapplication-TileImage" content="/assets/icons/icon-192x192.png" />
+    <meta name="msapplication-TileColor" content="#1e3a5f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ကျောက်စာရင်း" />
@@ -227,7 +240,7 @@
                     />
                     <div class="date-range-filters no-print">
                       <label class="date-range-row">
-                        <span class="date-range-label" data-str="filterDateStart">စရက်</span>
+                        <span class="date-range-label" data-str="filterDateStart">မှ</span>
                         <input
                           type="date"
                           id="filter-date-start"
@@ -237,7 +250,7 @@
                         />
                       </label>
                       <label class="date-range-row">
-                        <span class="date-range-label" data-str="filterDateEnd">ဆုံးရက်</span>
+                        <span class="date-range-label" data-str="filterDateEnd">ထိ</span>
                         <input
                           type="date"
                           id="filter-date-end"
@@ -329,20 +342,54 @@
           <p id="table-state-title" class="state-title"></p>
           <p id="table-state-desc" class="state-desc"></p>
         </div>
+
+        <!-- Pagination Controls (50 rows per page) -->
+        <div id="pagination-container" class="pagination-container no-print" hidden>
+          <button type="button" id="prev-page-btn" class="btn btn-secondary btn-sm" data-str="prevPageBtn">
+            ရှေ့သို့
+          </button>
+          <span id="page-indicator" class="page-indicator"></span>
+          <button type="button" id="next-page-btn" class="btn btn-secondary btn-sm" data-str="nextPageBtn">
+            နောက်သို့
+          </button>
+        </div>
       </section>
 
-      <!-- Form Under Table: Manage Dropdown Options -->
+      <!-- Form Under Table: Manage Dropdown Options (Collapsed by default) -->
       <section id="dropdown-section" class="surface-section no-print" aria-labelledby="dropdown-heading">
-        <div class="section-header">
-          <div>
-            <h2 id="dropdown-heading" class="section-title" data-str="dropdownSectionTitle">
-              Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်
-            </h2>
-            <p class="section-desc" data-str="dropdownSectionDesc"></p>
-          </div>
+        <div class="section-header collapsible-header">
+          <h2 id="dropdown-heading" class="section-title" data-str="dropdownSectionTitle">
+            Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်
+          </h2>
+          <button
+            type="button"
+            id="dropdown-toggle-btn"
+            class="btn btn-secondary collapsible-toggle"
+            aria-expanded="false"
+            aria-controls="dropdown-manager-body"
+          >
+            <span id="dropdown-toggle-label" data-str="expandDropdownsBtn">ဖွင့်မည်</span>
+            <svg
+              class="chevron-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
         </div>
 
-        <form id="dropdown-manager-form" class="dropdown-manager-form" novalidate>
+        <div id="dropdown-manager-body" class="collapsible-body" hidden>
+          <p class="section-desc collapsible-desc" data-str="dropdownSectionDesc"></p>
+
+          <form id="dropdown-manager-form" class="dropdown-manager-form" novalidate>
           <div class="dropdown-grid">
             <!-- Truck Number Options -->
             <div class="dropdown-panel" data-category="truck_number">
@@ -464,9 +511,8 @@
               <ul class="option-list" id="opt-list-kiln_number" aria-label="Kiln number options"></ul>
             </div>
           </div>
-
-          </div>
         </form>
+        </div>
       </section>
     </main>
 

@@ -115,6 +115,9 @@ const els = {
   printDateMeta: document.getElementById('print-date-meta'),
   printCountMeta: document.getElementById('print-count-meta'),
   printFilterMeta: document.getElementById('print-filter-meta'),
+  dropdownToggleBtn: document.getElementById('dropdown-toggle-btn'),
+  dropdownToggleLabel: document.getElementById('dropdown-toggle-label'),
+  dropdownManagerBody: document.getElementById('dropdown-manager-body'),
   dropdownManagerForm: document.getElementById('dropdown-manager-form'),
   editModal: document.getElementById('edit-modal'),
   editModalClose: document.getElementById('edit-modal-close'),
@@ -1085,6 +1088,18 @@ function bindEvents() {
       }
     });
   });
+
+  if (els.dropdownToggleBtn && els.dropdownManagerBody) {
+    els.dropdownToggleBtn.addEventListener('click', () => {
+      const isCurrentlyHidden = els.dropdownManagerBody.hidden;
+      els.dropdownManagerBody.hidden = !isCurrentlyHidden;
+      const isNowExpanded = !els.dropdownManagerBody.hidden;
+      els.dropdownToggleBtn.setAttribute('aria-expanded', isNowExpanded ? 'true' : 'false');
+      if (els.dropdownToggleLabel) {
+        els.dropdownToggleLabel.textContent = isNowExpanded ? STRINGS.collapseDropdownsBtn : STRINGS.expandDropdownsBtn;
+      }
+    });
+  }
 
   els.dropdownManagerForm.addEventListener('submit', handleDropdownBatchSubmit);
 

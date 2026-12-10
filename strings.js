@@ -73,6 +73,8 @@ export const STRINGS = {
   // Dropdown Management Section (Under Table)
   dropdownSectionTitle: 'Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်',
   dropdownSectionDesc: 'အထက်ပါ Dropdown မီနူးများတွင် ပေါ်လာမည့် စာရင်းအသစ်များ ထည့်သွင်းခြင်းနှင့် မလိုအပ်သည်များကို ဖျက်ခြင်း ပြုလုပ်နိုင်ပါသည်။',
+  expandDropdownsBtn: 'ဖွင့်မည်',
+  collapseDropdownsBtn: 'ပိတ်မည်',
   dropdownInputPlaceholders: {
     truckNumber: 'ကားနံပါတ် အသစ်ထည့်ရန်',
     quarryName: 'ကျောက်ကွင်း အသစ်ထည့်ရန်',
