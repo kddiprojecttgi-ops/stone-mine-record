@@ -5,7 +5,7 @@ export const STRINGS = {
   navAddRecord: 'မှတ်တမ်းအသစ်ထည့်ရန်',
   navRecords: 'မှတ်တမ်းဇယား',
   navDropdowns: 'Dropdown စာရင်းများ',
-  shortcutAddRecord: 'မှတ်တမ်းထည့်ရန်',
+  shortcutStoneCalc: 'ကျောက်ဖိုးတွက်ရန်',
   shortcutRecordsTable: 'မှတ်တမ်းဇယား',
   shortcutManageDropdowns: 'စာရင်းများစီမံခန့်ခွဲရန်',
   reloadPageBtn: 'ပြန်လည်စတင်မည်',
@@ -54,6 +54,8 @@ export const STRINGS = {
 
   // Column Filter Dropdown Labels
   filterAllOption: 'အားလုံး',
+  filterSelectedSuffix: 'ခု ရွေးထား',
+  filterNoItems: 'ရွေးချယ်စရာ မရှိပါ',
   filterDateStart: 'မှ',
   filterDateEnd: 'ထိ',
   filters: {
@@ -69,6 +71,21 @@ export const STRINGS = {
   // Row Actions
   editBtn: 'ပြင်မည်',
   deleteBtn: 'ဖျက်မည်',
+
+  // Stone Cost Calculator Section (Under Table)
+  stoneCalcTitle: 'ကျောက်ဖိုးတွက်ရန်',
+  stoneCalcDesc: 'လက်ရှိ မှတ်တမ်းဇယားမှ စစ်ထုတ်ထားသော စာရင်းများကိုသာ အခြေခံ၍ အလိုအလျောက် တွက်ချက်ပေးပါသည်။',
+  calcPrice6x9Label: '6x9 ဈေး',
+  calcPrice2x4Label: '2x4 ဈေး',
+  calcCount6x9HalfLabel: '6x9 စီးရေ (၁ကျင်းခွဲ)',
+  calcCount6x9TwoLabel: '6x9 စီးရေ (၂ကျင်း)',
+  calcCost6x9Label: '6x9 ဖိုး',
+  calcCount2x4HalfLabel: '2x4 စီးရေ (၁ကျင်းခွဲ)',
+  calcCount2x4TwoLabel: '2x4 စီးရေ (၂ကျင်း)',
+  calcCost2x4Label: '2x4 ဖိုး',
+  calcTotalCostLabel: 'စုစုပေါင်း',
+  calcCurrencyUnit: 'ကျပ်',
+  calcTripsSuffix: 'စီး',
 
   // Dropdown Management Section (Under Table)
   dropdownSectionTitle: 'Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်',

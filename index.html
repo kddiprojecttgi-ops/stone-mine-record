@@ -73,7 +73,7 @@
 
       <div class="shortcut-bar-wrap">
         <nav class="container shortcut-bar" aria-label="Section shortcuts">
-          <a href="#add-record-section" class="shortcut-text-link" data-str="shortcutAddRecord">မှတ်တမ်းထည့်ရန်</a>
+          <a href="#stone-calc-section" class="shortcut-text-link" data-str="shortcutStoneCalc">ကျောက်ဖိုးတွက်ရန်</a>
           <a href="#records-section" class="shortcut-text-link" data-str="shortcutRecordsTable">မှတ်တမ်းဇယား</a>
           <a href="#dropdown-section" class="shortcut-text-link" data-str="shortcutManageDropdowns">စာရင်းများစီမံခန့်ခွဲရန်</a>
         </nav>
@@ -265,67 +265,115 @@
                 <th scope="col">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.truckNumber">ကားနံပါတ်</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-truck"
-                      class="filter-select no-print"
-                      data-filter="truck_number"
+                      class="filter-trigger no-print"
+                      data-filter-multi="truck_number"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by truck number"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.quarryName">ကျောက်ကွင်း</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-quarry"
-                      class="filter-select no-print"
-                      data-filter="quarry_name"
+                      class="filter-trigger no-print"
+                      data-filter-multi="quarry_name"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by quarry"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-size"
-                      class="filter-select no-print"
-                      data-filter="stone_size"
+                      class="filter-trigger no-print"
+                      data-filter-multi="stone_size"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by stone size"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col" class="col-kyin">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.kyin">ကျင်း</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-kyin"
-                      class="filter-select mono-input no-print"
-                      data-filter="kyin"
+                      class="filter-trigger mono-input no-print"
+                      data-filter-multi="kyin"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by kyin"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-kiln"
-                      class="filter-select no-print"
-                      data-filter="kiln_number"
+                      class="filter-trigger no-print"
+                      data-filter-multi="kiln_number"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by kiln number"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col" class="col-remark">
                   <div class="th-filter-wrap">
                     <span class="th-title" data-str="fields.remark">မှတ်ချက်</span>
-                    <select
+                    <button
+                      type="button"
                       id="filter-remark"
-                      class="filter-select no-print"
-                      data-filter="remark"
+                      class="filter-trigger no-print"
+                      data-filter-multi="remark"
+                      aria-haspopup="true"
+                      aria-expanded="false"
                       aria-label="Filter by remark"
-                    ></select>
+                    >
+                      <span class="filter-trigger-text" data-str="filterAllOption">အားလုံး</span>
+                      <svg class="filter-trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
                 </th>
                 <th scope="col" class="col-actions no-print">
@@ -353,6 +401,97 @@
             နောက်သို့
           </button>
         </div>
+      </section>
+
+      <!-- Stone Cost Calculator Section (Under Records Table) -->
+      <section id="stone-calc-section" class="surface-section no-print" aria-labelledby="stone-calc-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="stone-calc-heading" class="section-title" data-str="stoneCalcTitle">ကျောက်ဖိုးတွက်ရန်</h2>
+            <p class="section-desc" data-str="stoneCalcDesc"></p>
+          </div>
+        </div>
+
+        <form id="stone-calc-form" class="stone-calc-form" novalidate>
+          <div class="calc-columns">
+            <!-- 6x9 Stone Column -->
+            <div class="calc-column">
+              <div class="calc-row calc-row-input">
+                <label for="calc-price-6x9" class="field-label" data-str="calcPrice6x9Label">6x9 ဈေး</label>
+                <div class="calc-input-wrap">
+                  <input
+                    type="number"
+                    id="calc-price-6x9"
+                    name="price_6x9"
+                    class="form-control mono-input calc-price-input"
+                    min="0"
+                    step="any"
+                    inputmode="decimal"
+                    value="0"
+                    placeholder="0"
+                  />
+                  <span class="calc-unit-suffix" data-str="calcCurrencyUnit">ကျပ်</span>
+                </div>
+              </div>
+
+              <div class="calc-row">
+                <span class="calc-label" data-str="calcCount6x9HalfLabel">6x9 စီးရေ (၁ကျင်းခွဲ)</span>
+                <span id="calc-count-6x9-half" class="calc-readonly-value mono-input">0 စီး</span>
+              </div>
+
+              <div class="calc-row">
+                <span class="calc-label" data-str="calcCount6x9TwoLabel">6x9 စီးရေ (၂ကျင်း)</span>
+                <span id="calc-count-6x9-two" class="calc-readonly-value mono-input">0 စီး</span>
+              </div>
+
+              <div class="calc-row calc-row-result">
+                <span class="calc-label calc-label-strong" data-str="calcCost6x9Label">6x9 ဖိုး</span>
+                <strong id="calc-cost-6x9" class="calc-result-value calc-result-blue mono-input">0 ကျပ်</strong>
+              </div>
+            </div>
+
+            <!-- 2x4 Stone Column -->
+            <div class="calc-column">
+              <div class="calc-row calc-row-input">
+                <label for="calc-price-2x4" class="field-label" data-str="calcPrice2x4Label">2x4 ဈေး</label>
+                <div class="calc-input-wrap">
+                  <input
+                    type="number"
+                    id="calc-price-2x4"
+                    name="price_2x4"
+                    class="form-control mono-input calc-price-input"
+                    min="0"
+                    step="any"
+                    inputmode="decimal"
+                    value="0"
+                    placeholder="0"
+                  />
+                  <span class="calc-unit-suffix" data-str="calcCurrencyUnit">ကျပ်</span>
+                </div>
+              </div>
+
+              <div class="calc-row">
+                <span class="calc-label" data-str="calcCount2x4HalfLabel">2x4 စီးရေ (၁ကျင်းခွဲ)</span>
+                <span id="calc-count-2x4-half" class="calc-readonly-value mono-input">0 စီး</span>
+              </div>
+
+              <div class="calc-row">
+                <span class="calc-label" data-str="calcCount2x4TwoLabel">2x4 စီးရေ (၂ကျင်း)</span>
+                <span id="calc-count-2x4-two" class="calc-readonly-value mono-input">0 စီး</span>
+              </div>
+
+              <div class="calc-row calc-row-result">
+                <span class="calc-label calc-label-strong" data-str="calcCost2x4Label">2x4 ဖိုး</span>
+                <strong id="calc-cost-2x4" class="calc-result-value calc-result-green mono-input">0 ကျပ်</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-total-row">
+            <span class="calc-total-label" data-str="calcTotalCostLabel">စုစုပေါင်း</span>
+            <strong id="calc-total-cost" class="calc-total-value mono-input">0 ကျပ်</strong>
+          </div>
+        </form>
       </section>
 
       <!-- Form Under Table: Manage Dropdown Options (Collapsed by default) -->
@@ -604,6 +743,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Column Checkbox Filter Popover (No Search Box) -->
+    <div id="filter-dropdown-popover" class="filter-dropdown-popover no-print" role="dialog" aria-label="Filter options" hidden></div>
 
     <!-- Toast Notification -->
     <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>

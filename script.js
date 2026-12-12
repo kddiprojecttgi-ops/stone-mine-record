@@ -73,13 +73,23 @@ const state = {
     date: '',
     dateStart: '',
     dateEnd: '',
-    truck_number: '',
-    quarry_name: '',
-    stone_size: '',
-    kyin: '',
-    kiln_number: '',
-    remark: '',
+    truck_number: [],
+    quarry_name: [],
+    stone_size: [],
+    kyin: [],
+    kiln_number: [],
+    remark: [],
   },
+  filterOptionsMap: {
+    truck_number: [],
+    quarry_name: [],
+    stone_size: [],
+    kyin: [],
+    kiln_number: [],
+    remark: [],
+  },
+  activeFilterKey: null,
+  activeFilterTrigger: null,
   loading: true,
   useLocalFallback: false,
   dropdownTableName: PRIMARY_DROPDOWN_TABLE,
@@ -115,6 +125,16 @@ const els = {
   printDateMeta: document.getElementById('print-date-meta'),
   printCountMeta: document.getElementById('print-count-meta'),
   printFilterMeta: document.getElementById('print-filter-meta'),
+  stoneCalcForm: document.getElementById('stone-calc-form'),
+  calcPrice6x9: document.getElementById('calc-price-6x9'),
+  calcPrice2x4: document.getElementById('calc-price-2x4'),
+  calcCount6x9Half: document.getElementById('calc-count-6x9-half'),
+  calcCount6x9Two: document.getElementById('calc-count-6x9-two'),
+  calcCost6x9: document.getElementById('calc-cost-6x9'),
+  calcCount2x4Half: document.getElementById('calc-count-2x4-half'),
+  calcCount2x4Two: document.getElementById('calc-count-2x4-two'),
+  calcCost2x4: document.getElementById('calc-cost-2x4'),
+  calcTotalCost: document.getElementById('calc-total-cost'),
   dropdownToggleBtn: document.getElementById('dropdown-toggle-btn'),
   dropdownToggleLabel: document.getElementById('dropdown-toggle-label'),
   dropdownManagerBody: document.getElementById('dropdown-manager-body'),
@@ -142,6 +162,7 @@ const els = {
   prevPageBtn: document.getElementById('prev-page-btn'),
   nextPageBtn: document.getElementById('next-page-btn'),
   pageIndicator: document.getElementById('page-indicator'),
+  filterPopover: document.getElementById('filter-dropdown-popover'),
   toastContainer: document.getElementById('toast-container'),
 };
 
@@ -401,34 +422,177 @@ function populateSelect(selectEl, category, selectedValue = '') {
   }
 }
 
-function populateFilterSelect(selectEl, values, currentValue, formatLabel = (v) => v) {
-  if (!selectEl) return;
-  selectEl.innerHTML = '';
+const FILTER_TRIGGER_ID_MAP = {
+  truck_number: 'filter-truck',
+  quarry_name: 'filter-quarry',
+  stone_size: 'filter-size',
+  kyin: 'filter-kyin',
+  kiln_number: 'filter-kiln',
+  remark: 'filter-remark',
+};
 
-  const allOption = document.createElement('option');
-  allOption.value = '';
-  allOption.textContent = STRINGS.filterAllOption;
-  selectEl.appendChild(allOption);
+function updateFilterTriggerLabel(key) {
+  const triggerEl = document.getElementById(FILTER_TRIGGER_ID_MAP[key]);
+  if (!triggerEl) return;
+  const textEl = triggerEl.querySelector('.filter-trigger-text');
+  const selected = Array.isArray(state.filters[key]) ? state.filters[key] : [];
 
-  let foundCurrent = !currentValue;
-  values.forEach((val) => {
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = formatLabel(val);
-    if (val === currentValue) {
-      opt.selected = true;
-      foundCurrent = true;
-    }
-    selectEl.appendChild(opt);
+  if (selected.length === 0) {
+    if (textEl) textEl.textContent = STRINGS.filterAllOption;
+    triggerEl.classList.remove('is-active');
+    triggerEl.removeAttribute('title');
+  } else if (selected.length === 1) {
+    if (textEl) textEl.textContent = selected[0];
+    triggerEl.classList.add('is-active');
+    triggerEl.title = selected[0];
+  } else {
+    if (textEl) textEl.textContent = `${selected.length} ${STRINGS.filterSelectedSuffix}`;
+    triggerEl.classList.add('is-active');
+    triggerEl.title = selected.join(', ');
+  }
+}
+
+function positionFilterPopover() {
+  const popover = els.filterPopover;
+  const triggerEl = state.activeFilterTrigger;
+  if (!popover || popover.hidden || !triggerEl) return;
+
+  const rect = triggerEl.getBoundingClientRect();
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+  const popWidth = Math.max(rect.width, 196);
+
+  popover.style.minWidth = `${Math.min(popWidth, viewportW - 16)}px`;
+  popover.style.left = '0px';
+  popover.style.top = '0px';
+
+  const popRect = popover.getBoundingClientRect();
+  let left = rect.left;
+  if (left + popRect.width > viewportW - 8) {
+    left = Math.max(8, viewportW - popRect.width - 8);
+  }
+
+  let top = rect.bottom + 4;
+  if (top + popRect.height > viewportH - 8 && rect.top > popRect.height + 8) {
+    top = rect.top - popRect.height - 4;
+  }
+
+  popover.style.left = `${Math.round(left)}px`;
+  popover.style.top = `${Math.round(top)}px`;
+}
+
+function closeFilterPopover() {
+  if (state.activeFilterTrigger) {
+    state.activeFilterTrigger.setAttribute('aria-expanded', 'false');
+  }
+  state.activeFilterKey = null;
+  state.activeFilterTrigger = null;
+  if (els.filterPopover) {
+    els.filterPopover.hidden = true;
+    els.filterPopover.innerHTML = '';
+  }
+}
+
+function renderFilterPopoverContent(key) {
+  const popover = els.filterPopover;
+  if (!popover) return;
+  popover.innerHTML = '';
+
+  const options = state.filterOptionsMap[key] || [];
+  const selected = Array.isArray(state.filters[key]) ? state.filters[key] : [];
+
+  // "All" checkbox row
+  const allLabel = document.createElement('label');
+  allLabel.className = 'filter-option-row filter-option-all';
+
+  const allCheckbox = document.createElement('input');
+  allCheckbox.type = 'checkbox';
+  allCheckbox.className = 'filter-option-checkbox';
+  allCheckbox.checked = selected.length === 0;
+
+  const allText = document.createElement('span');
+  allText.className = 'filter-option-label';
+  allText.textContent = STRINGS.filterAllOption;
+
+  allCheckbox.addEventListener('change', () => {
+    state.filters[key] = [];
+    allCheckbox.checked = true;
+    popover.querySelectorAll('.filter-option-item-checkbox').forEach((cb) => {
+      cb.checked = false;
+    });
+    state.currentPage = 1;
+    updateFilterTriggerLabel(key);
+    renderTable();
   });
 
-  if (currentValue && !foundCurrent) {
-    const keptOpt = document.createElement('option');
-    keptOpt.value = currentValue;
-    keptOpt.textContent = formatLabel(currentValue);
-    keptOpt.selected = true;
-    selectEl.appendChild(keptOpt);
+  allLabel.append(allCheckbox, allText);
+  popover.appendChild(allLabel);
+
+  const divider = document.createElement('div');
+  divider.className = 'filter-option-divider';
+  divider.setAttribute('role', 'separator');
+  popover.appendChild(divider);
+
+  if (options.length === 0) {
+    const emptyMsg = document.createElement('p');
+    emptyMsg.className = 'filter-empty-msg';
+    emptyMsg.textContent = STRINGS.filterNoItems;
+    popover.appendChild(emptyMsg);
+    return;
   }
+
+  options.forEach((val) => {
+    const rowLabel = document.createElement('label');
+    rowLabel.className = 'filter-option-row';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'filter-option-checkbox filter-option-item-checkbox';
+    cb.value = val;
+    cb.checked = selected.includes(val);
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'filter-option-label';
+    textSpan.textContent = val;
+    textSpan.title = val;
+
+    cb.addEventListener('change', () => {
+      const currentSet = new Set(Array.isArray(state.filters[key]) ? state.filters[key] : []);
+      if (cb.checked) {
+        currentSet.add(val);
+      } else {
+        currentSet.delete(val);
+      }
+      state.filters[key] = Array.from(currentSet);
+      allCheckbox.checked = state.filters[key].length === 0;
+      state.currentPage = 1;
+      updateFilterTriggerLabel(key);
+      renderTable();
+    });
+
+    rowLabel.append(cb, textSpan);
+    popover.appendChild(rowLabel);
+  });
+}
+
+function openFilterPopover(key, triggerEl) {
+  if (!els.filterPopover || !triggerEl) return;
+  if (state.activeFilterKey === key && !els.filterPopover.hidden) {
+    closeFilterPopover();
+    return;
+  }
+
+  if (state.activeFilterTrigger) {
+    state.activeFilterTrigger.setAttribute('aria-expanded', 'false');
+  }
+
+  state.activeFilterKey = key;
+  state.activeFilterTrigger = triggerEl;
+  triggerEl.setAttribute('aria-expanded', 'true');
+
+  renderFilterPopoverContent(key);
+  els.filterPopover.hidden = false;
+  positionFilterPopover();
 }
 
 function renderFilterDropdowns() {
@@ -438,15 +602,7 @@ function renderFilterDropdowns() {
     dateInput.value = state.filters.date || '';
   }
 
-  // 2. Category filter dropdowns (options + record values, sorted ascending)
-  const filterIdMap = {
-    truck_number: 'filter-truck',
-    quarry_name: 'filter-quarry',
-    stone_size: 'filter-size',
-    kyin: 'filter-kyin',
-    kiln_number: 'filter-kiln',
-  };
-
+  // 2. Category filter option lists (options + record values + active selections, sorted ascending)
   CATEGORIES.forEach((cat) => {
     const valSet = new Set();
     (state.options[cat] || []).forEach((opt) => {
@@ -455,19 +611,31 @@ function renderFilterDropdowns() {
     state.records.forEach((rec) => {
       if (rec[cat]) valSet.add(rec[cat]);
     });
-    const sortedVals = Array.from(valSet).sort(compareAscending);
-    populateFilterSelect(document.getElementById(filterIdMap[cat]), sortedVals, state.filters[cat]);
+    (state.filters[cat] || []).forEach((val) => {
+      if (val) valSet.add(val);
+    });
+    state.filterOptionsMap[cat] = Array.from(valSet).sort(compareAscending);
+    updateFilterTriggerLabel(cat);
   });
 
-  // 3. Remark filter dropdown (sorted ascending)
+  // 3. Remark filter option list (sorted ascending)
   const remarkSet = new Set();
   state.records.forEach((rec) => {
     if (rec.remark && rec.remark.trim()) {
       remarkSet.add(rec.remark.trim());
     }
   });
-  const sortedRemarks = Array.from(remarkSet).sort(compareAscending);
-  populateFilterSelect(document.getElementById('filter-remark'), sortedRemarks, state.filters.remark);
+  (state.filters.remark || []).forEach((val) => {
+    if (val) remarkSet.add(val);
+  });
+  state.filterOptionsMap.remark = Array.from(remarkSet).sort(compareAscending);
+  updateFilterTriggerLabel('remark');
+
+  // Keep open popover synchronized if data reloaded
+  if (state.activeFilterKey && els.filterPopover && !els.filterPopover.hidden) {
+    renderFilterPopoverContent(state.activeFilterKey);
+    positionFilterPopover();
+  }
 }
 
 function renderFormDropdowns() {
@@ -535,7 +703,7 @@ function renderDropdownManagerLists() {
   });
 }
 
-// Filtering Logic
+// Filtering Logic (AND across columns, OR across checked checkboxes within each column)
 function getFilteredRecords() {
   const f = state.filters;
 
@@ -543,18 +711,110 @@ function getFilteredRecords() {
     if (f.date && rec.record_date !== f.date) return false;
     if (f.dateStart && (!rec.record_date || rec.record_date < f.dateStart)) return false;
     if (f.dateEnd && (!rec.record_date || rec.record_date > f.dateEnd)) return false;
-    if (f.truck_number && (rec.truck_number || '') !== f.truck_number) return false;
-    if (f.quarry_name && (rec.quarry_name || '') !== f.quarry_name) return false;
-    if (f.stone_size && (rec.stone_size || '') !== f.stone_size) return false;
-    if (f.kyin && (rec.kyin || '') !== f.kyin) return false;
-    if (f.kiln_number && (rec.kiln_number || '') !== f.kiln_number) return false;
-    if (f.remark && (rec.remark || '').trim() !== f.remark) return false;
+    if (f.truck_number.length > 0 && !f.truck_number.includes(rec.truck_number || '')) return false;
+    if (f.quarry_name.length > 0 && !f.quarry_name.includes(rec.quarry_name || '')) return false;
+    if (f.stone_size.length > 0 && !f.stone_size.includes(rec.stone_size || '')) return false;
+    if (f.kyin.length > 0 && !f.kyin.includes(rec.kyin || '')) return false;
+    if (f.kiln_number.length > 0 && !f.kiln_number.includes(rec.kiln_number || '')) return false;
+    if (f.remark.length > 0 && !f.remark.includes((rec.remark || '').trim())) return false;
     return true;
   });
 }
 
 function hasActiveFilters() {
-  return Object.values(state.filters).some((v) => String(v || '').trim().length > 0);
+  return Object.values(state.filters).some((v) =>
+    Array.isArray(v) ? v.length > 0 : String(v || '').trim().length > 0
+  );
+}
+
+const kyatNumberFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+function normalizeStoneSize(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/×/g, 'x')
+    .replace(/\s+/g, '');
+}
+
+function parseKyinNumber(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return NaN;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function parseCalcPrice(inputEl) {
+  if (!inputEl) return 0;
+  const raw = String(inputEl.value ?? '').trim();
+  if (!raw) return 0;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return num;
+}
+
+function exactMultiply(a, b) {
+  if (a === 0 || b === 0) return 0;
+  const sA = String(a);
+  const sB = String(b);
+  if (/[eE]/.test(sA) || /[eE]/.test(sB)) return a * b;
+  const dA = (sA.split('.')[1] || '').length;
+  const dB = (sB.split('.')[1] || '').length;
+  const factor = Math.pow(10, dA + dB);
+  return (Math.round(a * Math.pow(10, dA)) * Math.round(b * Math.pow(10, dB))) / factor;
+}
+
+function formatKyatAmount(amount) {
+  const safeVal = Number.isFinite(amount) ? Number(amount.toFixed(10)) : 0;
+  const rounded = Math.round((safeVal + Number.EPSILON) * 100) / 100;
+  return `${kyatNumberFormatter.format(rounded)} ${STRINGS.calcCurrencyUnit}`;
+}
+
+function updateStoneCostCalculator(filteredRecords = null) {
+  if (!els.stoneCalcForm) return;
+  const rows = Array.isArray(filteredRecords)
+    ? filteredRecords
+    : state.loading
+      ? []
+      : getFilteredRecords();
+
+  let count6x9Half = 0;
+  let count6x9Two = 0;
+  let count2x4Half = 0;
+  let count2x4Two = 0;
+
+  rows.forEach((rec) => {
+    const size = normalizeStoneSize(rec.stone_size);
+    const kyin = parseKyinNumber(rec.kyin);
+
+    if (size === '6x9') {
+      if (kyin === 1.5) count6x9Half += 1;
+      else if (kyin === 2) count6x9Two += 1;
+    } else if (size === '2x4') {
+      if (kyin === 1.5) count2x4Half += 1;
+      else if (kyin === 2) count2x4Two += 1;
+    }
+  });
+
+  const price6x9 = parseCalcPrice(els.calcPrice6x9);
+  const price2x4 = parseCalcPrice(els.calcPrice2x4);
+
+  const cost6x9 = exactMultiply(price6x9, count6x9Half) + exactMultiply(price6x9, 4 * count6x9Two) / 3;
+  const cost2x4 = exactMultiply(price2x4, count2x4Half) + exactMultiply(price2x4, 4 * count2x4Two) / 3;
+  const totalCost = Number((cost6x9 + cost2x4).toFixed(10));
+
+  if (els.calcCount6x9Half) els.calcCount6x9Half.textContent = `${count6x9Half} ${STRINGS.calcTripsSuffix}`;
+  if (els.calcCount6x9Two) els.calcCount6x9Two.textContent = `${count6x9Two} ${STRINGS.calcTripsSuffix}`;
+  if (els.calcCost6x9) els.calcCost6x9.textContent = formatKyatAmount(cost6x9);
+
+  if (els.calcCount2x4Half) els.calcCount2x4Half.textContent = `${count2x4Half} ${STRINGS.calcTripsSuffix}`;
+  if (els.calcCount2x4Two) els.calcCount2x4Two.textContent = `${count2x4Two} ${STRINGS.calcTripsSuffix}`;
+  if (els.calcCost2x4) els.calcCost2x4.textContent = formatKyatAmount(cost2x4);
+
+  if (els.calcTotalCost) els.calcTotalCost.textContent = formatKyatAmount(totalCost);
 }
 
 // Render Table Rows
@@ -568,10 +828,12 @@ function renderTable() {
     els.recordsCountText.textContent = '';
     els.clearFiltersBtn.hidden = true;
     if (els.paginationContainer) els.paginationContainer.hidden = true;
+    updateStoneCostCalculator([]);
     return;
   }
 
   const filtered = getFilteredRecords();
+  updateStoneCostCalculator(filtered);
   const total = state.records.length;
   const activeFilterFlag = hasActiveFilters();
 
@@ -969,7 +1231,11 @@ function handlePrintPdf() {
   };
 
   Object.entries(state.filters).forEach(([key, val]) => {
-    if (val.trim()) {
+    if (Array.isArray(val)) {
+      if (val.length > 0) {
+        activeLabels.push(`${filterLabelsMap[key]}="${val.join(', ')}"`);
+      }
+    } else if (String(val || '').trim()) {
       const isDateKey = key === 'date' || key === 'dateStart' || key === 'dateEnd';
       const displayVal = isDateKey ? formatDisplayDate(val.trim()) : val.trim();
       activeLabels.push(`${filterLabelsMap[key]}="${displayVal}"`);
@@ -994,7 +1260,7 @@ function bindEvents() {
     els.addRecordError.hidden = true;
   });
 
-  // Independent column filters (dropdowns + start/end date range)
+  // Independent date filters (single date + start/end date range)
   document.querySelectorAll('[data-filter]').forEach((control) => {
     control.addEventListener('change', (e) => {
       const key = e.target.dataset.filter;
@@ -1019,11 +1285,45 @@ function bindEvents() {
     });
   });
 
-  els.clearFiltersBtn.addEventListener('click', () => {
-    Object.keys(state.filters).forEach((k) => {
-      state.filters[k] = '';
+  // Multi-select checkbox column filter triggers
+  document.querySelectorAll('[data-filter-multi]').forEach((triggerBtn) => {
+    triggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = triggerBtn.dataset.filterMulti;
+      openFilterPopover(key, triggerBtn);
     });
+  });
+
+  // Close popover on outside click, horizontal table scroll, or reposition on window scroll/resize
+  document.addEventListener('click', (e) => {
+    if (!els.filterPopover || els.filterPopover.hidden) return;
+    if (els.filterPopover.contains(e.target)) return;
+    if (state.activeFilterTrigger && state.activeFilterTrigger.contains(e.target)) return;
+    closeFilterPopover();
+  });
+
+  const tableScrollWrap = document.querySelector('.table-scroll-wrap');
+  if (tableScrollWrap) {
+    tableScrollWrap.addEventListener('scroll', () => {
+      if (state.activeFilterKey) closeFilterPopover();
+    });
+  }
+
+  window.addEventListener('resize', positionFilterPopover);
+  window.addEventListener('scroll', positionFilterPopover, { passive: true });
+
+  els.clearFiltersBtn.addEventListener('click', () => {
+    state.filters.date = '';
+    state.filters.dateStart = '';
+    state.filters.dateEnd = '';
+    Object.keys(FILTER_TRIGGER_ID_MAP).forEach((k) => {
+      state.filters[k] = [];
+      updateFilterTriggerLabel(k);
+    });
+
     state.currentPage = 1;
+    closeFilterPopover();
+
     const dateInput = document.getElementById('filter-date');
     if (dateInput) dateInput.value = '';
     const startEl = document.getElementById('filter-date-start');
@@ -1031,9 +1331,6 @@ function bindEvents() {
     const endEl = document.getElementById('filter-date-end');
     if (endEl) endEl.value = '';
 
-    document.querySelectorAll('[data-filter]').forEach((el) => {
-      if (el.tagName === 'SELECT') el.value = '';
-    });
     renderTable();
   });
 
@@ -1089,6 +1386,16 @@ function bindEvents() {
     });
   });
 
+  if (els.stoneCalcForm) {
+    els.stoneCalcForm.addEventListener('submit', (e) => e.preventDefault());
+  }
+
+  [els.calcPrice6x9, els.calcPrice2x4].forEach((priceInput) => {
+    if (!priceInput) return;
+    priceInput.addEventListener('input', () => updateStoneCostCalculator());
+    priceInput.addEventListener('change', () => updateStoneCostCalculator());
+  });
+
   if (els.dropdownToggleBtn && els.dropdownManagerBody) {
     els.dropdownToggleBtn.addEventListener('click', () => {
       const isCurrentlyHidden = els.dropdownManagerBody.hidden;
@@ -1125,9 +1432,10 @@ function bindEvents() {
     }
   });
 
-  // Escape closes modals
+  // Escape closes modals and filter popover
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (els.filterPopover && !els.filterPopover.hidden) closeFilterPopover();
       if (!els.editModal.hidden) closeEditModal();
       if (!els.confirmModal.hidden) closeConfirmModal();
     }
