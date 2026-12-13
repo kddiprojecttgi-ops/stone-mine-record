@@ -116,6 +116,10 @@ const els = {
   resetRecordBtn: document.getElementById('reset-record-btn'),
   recordsTbody: document.getElementById('records-tbody'),
   recordsCountText: document.getElementById('records-count-text'),
+  clearedTbody: document.getElementById('cleared-tbody'),
+  clearedCountText: document.getElementById('cleared-count-text'),
+  clearedState: document.getElementById('cleared-state'),
+  clearedStateTitle: document.getElementById('cleared-state-title'),
   clearFiltersBtn: document.getElementById('clear-filters-btn'),
   tableState: document.getElementById('table-state'),
   tableStateTitle: document.getElementById('table-state-title'),
@@ -949,10 +953,58 @@ function renderTable() {
   els.recordsTbody.appendChild(fragment);
 }
 
+function renderClearedTable() {
+  if (!els.clearedTbody) return;
+  els.clearedTbody.innerHTML = '';
+
+  const clearedRows = state.records.filter((rec) => {
+    const remark = String(rec.remark || '').trim();
+    return remark.startsWith('ရှင်းပြီး') || remark.includes('ရှင်းပြီး') || remark.startsWith('ရှင်ပြီး') || remark.includes('ရှင်ပြီး');
+  });
+
+  if (els.clearedCountText) {
+    els.clearedCountText.textContent = `${STRINGS.showingPrefix} ${clearedRows.length} ${STRINGS.showingSuffix}`;
+  }
+
+  if (clearedRows.length === 0) {
+    if (els.clearedState) els.clearedState.hidden = false;
+    if (els.clearedStateTitle) els.clearedStateTitle.textContent = STRINGS.clearedRecordsEmpty;
+    return;
+  }
+
+  if (els.clearedState) els.clearedState.hidden = true;
+  const fragment = document.createDocumentFragment();
+
+  clearedRows.forEach((rec, index) => {
+    const tr = document.createElement('tr');
+
+    const tdNo = document.createElement('td');
+    tdNo.className = 'col-no';
+    tdNo.textContent = String(index + 1);
+
+    const tdDate = document.createElement('td');
+    tdDate.className = 'col-date cell-mono';
+    tdDate.textContent = formatDisplayDate(rec.record_date);
+
+    const tdQuarry = document.createElement('td');
+    tdQuarry.textContent = rec.quarry_name || '';
+
+    const tdRemark = document.createElement('td');
+    tdRemark.className = 'col-remark';
+    tdRemark.textContent = rec.remark || '';
+
+    tr.append(tdNo, tdDate, tdQuarry, tdRemark);
+    fragment.appendChild(tr);
+  });
+
+  els.clearedTbody.appendChild(fragment);
+}
+
 function renderAll() {
   renderFormDropdowns();
   renderDropdownManagerLists();
   renderTable();
+  renderClearedTable();
 }
 
 // CRUD: Add Record

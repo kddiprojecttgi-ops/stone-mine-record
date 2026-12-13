@@ -131,6 +131,25 @@ body {
   outline-offset: 2px;
 }
 
+/* Bottom Footer Shortcut Bar */
+.bottom-footer-bar {
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  margin-top: 24px;
+}
+
+.bottom-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-shortcut-bar {
+  justify-content: center;
+  gap: 36px;
+}
+
 /* Main Content */
 .main-content {
   padding-block: 20px 56px;

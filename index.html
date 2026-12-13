@@ -74,7 +74,7 @@
       <div class="shortcut-bar-wrap">
         <nav class="container shortcut-bar" aria-label="Section shortcuts">
           <a href="#stone-calc-section" class="shortcut-text-link" data-str="shortcutStoneCalc">ကျောက်ဖိုးတွက်ရန်</a>
-          <a href="#records-section" class="shortcut-text-link" data-str="shortcutRecordsTable">မှတ်တမ်းဇယား</a>
+          <a href="#cleared-records-section" class="shortcut-text-link" data-str="shortcutRecordsTable">ငွေရှင်းပြီးမှတ်တမ်း</a>
           <a href="#dropdown-section" class="shortcut-text-link" data-str="shortcutManageDropdowns">စာရင်းများစီမံခန့်ခွဲရန်</a>
         </nav>
       </div>
@@ -403,6 +403,35 @@
         </div>
       </section>
 
+      <!-- Cleared Records Section (Remark = "ရှင်းပြီး" only, no filter) -->
+      <section id="cleared-records-section" class="surface-section" aria-labelledby="cleared-heading">
+        <div class="table-toolbar no-print">
+          <div class="toolbar-left">
+            <h2 id="cleared-heading" class="section-title" data-str="clearedRecordsTitle">ရှင်းပြီး မှတ်တမ်းများ စာရင်း</h2>
+            <p id="cleared-count-text" class="records-meta"></p>
+          </div>
+        </div>
+
+        <div class="table-scroll-wrap">
+          <table id="cleared-table" class="records-table">
+            <thead>
+              <tr class="header-row">
+                <th scope="col" class="col-no"><span class="th-title" data-str="fields.no">No</span></th>
+                <th scope="col" class="col-date"><span class="th-title" data-str="fields.date">နေ့စွဲ</span></th>
+                <th scope="col"><span class="th-title" data-str="fields.quarryName">ကျောက်ကွင်း</span></th>
+                <th scope="col" class="col-remark"><span class="th-title" data-str="fields.remark">မှတ်ချက်</span></th>
+              </tr>
+            </thead>
+            <tbody id="cleared-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Cleared Empty / Loading States -->
+        <div id="cleared-state" class="table-state no-print" hidden>
+          <p id="cleared-state-title" class="state-title"></p>
+        </div>
+      </section>
+
       <!-- Stone Cost Calculator Section (Under Records Table) -->
       <section id="stone-calc-section" class="surface-section no-print" aria-labelledby="stone-calc-heading">
         <div class="section-header">
@@ -427,7 +456,6 @@
                     min="0"
                     step="any"
                     inputmode="decimal"
-                    value="0"
                     placeholder="0"
                   />
                   <span class="calc-unit-suffix" data-str="calcCurrencyUnit">ကျပ်</span>
@@ -463,7 +491,6 @@
                     min="0"
                     step="any"
                     inputmode="decimal"
-                    value="0"
                     placeholder="0"
                   />
                   <span class="calc-unit-suffix" data-str="calcCurrencyUnit">ကျပ်</span>
@@ -746,6 +773,16 @@
 
     <!-- Column Checkbox Filter Popover (No Search Box) -->
     <div id="filter-dropdown-popover" class="filter-dropdown-popover no-print" role="dialog" aria-label="Filter options" hidden></div>
+
+    <!-- Bottom Shortcut Footer Bar -->
+    <footer class="bottom-footer-bar no-print">
+      <div class="container bottom-footer-inner">
+        <nav class="shortcut-bar bottom-shortcut-bar" aria-label="Bottom section shortcuts">
+          <a href="#add-record-section" class="shortcut-text-link" data-str="shortcutBottomAddRecord">မှတ်တမ်းအသစ်ထည့်ရန်</a>
+          <a href="#records-section" class="shortcut-text-link" data-str="shortcutBottomRecordsTable">မှတ်တမ်းဇယား</a>
+        </nav>
+      </div>
+    </footer>
 
     <!-- Toast Notification -->
     <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>

@@ -6,8 +6,10 @@ export const STRINGS = {
   navRecords: 'မှတ်တမ်းဇယား',
   navDropdowns: 'Dropdown စာရင်းများ',
   shortcutStoneCalc: 'ကျောက်ဖိုးတွက်ရန်',
-  shortcutRecordsTable: 'မှတ်တမ်းဇယား',
+  shortcutRecordsTable: 'ငွေရှင်းပြီးမှတ်တမ်း',
   shortcutManageDropdowns: 'စာရင်းများစီမံခန့်ခွဲရန်',
+  shortcutBottomAddRecord: 'မှတ်တမ်းအသစ်ထည့်ရန်',
+  shortcutBottomRecordsTable: 'မှတ်တမ်းဇယား',
   reloadPageBtn: 'ပြန်လည်စတင်မည်',
   connectionConnecting: 'အင်တာနက်ချိတ်ဆက်နေသည် (ချိတ်မရလျှင် VPN သုံးပါ)',
   connectionConnected: 'အင်တာနက်ချိတ်ဆက်ပြီးပြီ',
@@ -39,6 +41,8 @@ export const STRINGS = {
 
   // Table & Toolbar
   recordsTitle: 'မှတ်တမ်းများ စာရင်း',
+  clearedRecordsTitle: 'ငွေရှင်းပြီးမှတ်တမ်း',
+  clearedRecordsEmpty: 'ငွေရှင်းပြီးမှတ်တမ်း မရှိသေးပါ',
   showingPrefix: 'ပြသနေသည် -',
   showingOf: '/',
   showingSuffix: 'ကြောင်း',
