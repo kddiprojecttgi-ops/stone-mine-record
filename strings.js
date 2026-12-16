@@ -108,6 +108,15 @@ export const STRINGS = {
   noDropdownItems: 'စာရင်း မရှိသေးပါ',
   deleteItemAriaPrefix: 'ဖျက်ရန် -',
 
+  // Backup & Restore Section (Under Dropdown Section)
+  backupSectionTitle: 'Backup & Restore',
+  backupDownloadDesc: 'မှတ်တမ်းများနှင့် Dropdown ရွေးချယ်စရာများအားလုံးကို Portable JSON backup ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်ပါ။',
+  backupDownloadBtn: 'Download Full Backup',
+  backupRestoreDesc: 'ယခင်သိမ်းဆည်းထားသော JSON backup ဖိုင်ကို ရွေးချယ်ပါ။ ရှိပြီးသား မှတ်တမ်းတူများကို အလိုအလျောက် ကျော်သွားပါမည်။',
+  backupRestoreBtn: 'Restore from Backup File',
+  backupRestoringBtn: 'Restore လုပ်နေသည်...',
+  backupPostgresNote: 'PostgreSQL အတွက် အလိုအလျောက် Backup နှင့် Point-in-time Recovery များကို Supabase project dashboard တွင် သီးခြားစီမံနိုင်ပါသည်။',
+
   // Edit Modal
   editModalTitle: 'မှတ်တမ်း ပြင်ဆင်ရန်',
   saveChangesBtn: 'ပြင်ဆင်မှု သိမ်းမည်',
@@ -149,5 +158,8 @@ export const STRINGS = {
     saveError: 'ဒေတာ သိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်။ ထပ်မံကြိုးစားပါ။',
     syncSuccess: 'Supabase နှင့် အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ။',
     syncFailed: 'Supabase ဇယားများနှင့် ချိတ်ဆက်၍ မရသေးပါ။ SQL setup ပြီးစီးကြောင်း စစ်ဆေးပါ။',
+    backupDownloaded: 'Full Backup JSON ဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ။',
+    backupInvalidFile: 'Backup JSON ဖိုင်ပုံစံ မှားယွင်းနေပါသည်။ မှန်ကန်သော backup ဖိုင်ကို ရွေးချယ်ပါ။',
+    backupRestoreError: 'Restore ပြုလုပ်ရာတွင် အမှားဖြစ်ပွားပါသည်။ ထပ်မံကြိုးစားပါ။',
   },
 };

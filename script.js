@@ -143,6 +143,13 @@ const els = {
   dropdownToggleLabel: document.getElementById('dropdown-toggle-label'),
   dropdownManagerBody: document.getElementById('dropdown-manager-body'),
   dropdownManagerForm: document.getElementById('dropdown-manager-form'),
+  backupToggleBtn: document.getElementById('backup-toggle-btn'),
+  backupToggleLabel: document.getElementById('backup-toggle-label'),
+  backupManagerBody: document.getElementById('backup-manager-body'),
+  downloadBackupBtn: document.getElementById('download-backup-btn'),
+  restoreBackupBtn: document.getElementById('restore-backup-btn'),
+  restoreBackupLabel: document.getElementById('restore-backup-label'),
+  restoreFileInput: document.getElementById('restore-file-input'),
   editModal: document.getElementById('edit-modal'),
   editModalClose: document.getElementById('edit-modal-close'),
   editCancelBtn: document.getElementById('edit-cancel-btn'),
@@ -1302,6 +1309,283 @@ function handlePrintPdf() {
   window.print();
 }
 
+// Backup & Restore Helpers
+function buildRecordSignature(rec) {
+  return [
+    String(rec.record_date || '').trim(),
+    String(rec.truck_number || '').trim(),
+    String(rec.quarry_name || '').trim(),
+    String(rec.stone_size || '').trim(),
+    String(rec.kyin || '').trim(),
+    String(rec.kiln_number || '').trim(),
+    String(rec.remark || '').trim(),
+  ].join('||');
+}
+
+function handleDownloadFullBackup() {
+  const flattenedOptions = [];
+  CATEGORIES.forEach((cat) => {
+    (state.options[cat] || []).forEach((opt) => {
+      flattenedOptions.push({
+        id: opt.id,
+        category: cat,
+        value: opt.value,
+      });
+    });
+  });
+
+  const backupPayload = {
+    app: 'stone-mine-record',
+    version: 1,
+    exported_at: new Date().toISOString(),
+    records: state.records.map((rec) => ({
+      id: rec.id,
+      record_date: rec.record_date || '',
+      truck_number: rec.truck_number || '',
+      quarry_name: rec.quarry_name || '',
+      stone_size: rec.stone_size || '',
+      kyin: rec.kyin || '',
+      kiln_number: rec.kiln_number || '',
+      remark: rec.remark || '',
+      created_at: rec.created_at || '',
+    })),
+    dropdown_options: flattenedOptions,
+  };
+
+  const jsonStr = JSON.stringify(backupPayload, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `stone-mine-backup-${getTodayIsoDate()}.json`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  showToast(STRINGS.messages.backupDownloaded, 'success');
+}
+
+function normalizeImportedOptions(parsed) {
+  const list = [];
+  if (!parsed || typeof parsed !== 'object') return list;
+
+  const rawOptions = parsed.dropdown_options || parsed.options;
+  if (Array.isArray(rawOptions)) {
+    rawOptions.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const cat = String(item.category || '').trim();
+      const val = String(item.value || '').trim();
+      if (CATEGORIES.includes(cat) && val) {
+        list.push({ category: cat, value: val });
+      }
+    });
+  } else if (rawOptions && typeof rawOptions === 'object') {
+    CATEGORIES.forEach((cat) => {
+      const items = rawOptions[cat];
+      if (!Array.isArray(items)) return;
+      items.forEach((entry) => {
+        const val = typeof entry === 'string' ? entry.trim() : String(entry?.value || '').trim();
+        if (val) list.push({ category: cat, value: val });
+      });
+    });
+  }
+
+  return list;
+}
+
+function normalizeImportedRecords(parsed) {
+  const rawList = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.records) ? parsed.records : null;
+  if (!rawList) return null;
+
+  return rawList
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      id: item.id,
+      record_date: String(item.record_date || '').trim(),
+      truck_number: String(item.truck_number || '').trim(),
+      quarry_name: String(item.quarry_name || '').trim(),
+      stone_size: String(item.stone_size || '').trim(),
+      kyin: String(item.kyin || '').trim(),
+      kiln_number: String(item.kiln_number || '').trim(),
+      remark: String(item.remark || '').trim(),
+      created_at: String(item.created_at || '').trim(),
+    }))
+    .filter(
+      (rec) =>
+        rec.record_date &&
+        rec.truck_number &&
+        rec.quarry_name &&
+        rec.stone_size &&
+        rec.kyin &&
+        rec.kiln_number
+    );
+}
+
+async function handleRestoreBackupFile(file) {
+  if (!file) return;
+
+  let parsed;
+  try {
+    const text = await file.text();
+    parsed = JSON.parse(text);
+  } catch {
+    showToast(STRINGS.messages.backupInvalidFile, 'error');
+    return;
+  }
+
+  const importedRecords = normalizeImportedRecords(parsed);
+  const importedOptions = normalizeImportedOptions(parsed);
+
+  if (importedRecords === null && importedOptions.length === 0) {
+    showToast(STRINGS.messages.backupInvalidFile, 'error');
+    return;
+  }
+
+  if (els.restoreBackupBtn) els.restoreBackupBtn.disabled = true;
+  if (els.downloadBackupBtn) els.downloadBackupBtn.disabled = true;
+  if (els.restoreBackupLabel) els.restoreBackupLabel.textContent = STRINGS.backupRestoringBtn;
+
+  try {
+    // 1. Deduplicate dropdown options
+    const existingOptKeys = new Set();
+    CATEGORIES.forEach((cat) => {
+      (state.options[cat] || []).forEach((opt) => {
+        existingOptKeys.add(`${cat}::${String(opt.value || '').trim().toLowerCase()}`);
+      });
+    });
+
+    const newOptionsToInsert = [];
+    importedOptions.forEach((opt) => {
+      const key = `${opt.category}::${opt.value.toLowerCase()}`;
+      if (!existingOptKeys.has(key)) {
+        existingOptKeys.add(key);
+        newOptionsToInsert.push({ category: opt.category, value: opt.value });
+      }
+    });
+
+    // 2. Deduplicate records (Pass 1: skip existing IDs; Pass 2: skip existing signature occurrences)
+    const existingIds = new Set(
+      state.records.map((r) => r.id).filter((id) => id !== undefined && id !== null && String(id) !== '')
+    );
+    const remainingSigCounts = new Map();
+    state.records.forEach((rec) => {
+      const sig = buildRecordSignature(rec);
+      remainingSigCounts.set(sig, (remainingSigCounts.get(sig) || 0) + 1);
+    });
+
+    const newRecordsToInsert = [];
+    let skippedRecordsCount = 0;
+    const candidatesAfterIdCheck = [];
+
+    (importedRecords || []).forEach((rec) => {
+      const hasExistingId =
+        rec.id !== undefined && rec.id !== null && String(rec.id) !== '' && existingIds.has(rec.id);
+      if (hasExistingId) {
+        skippedRecordsCount += 1;
+        const sig = buildRecordSignature(rec);
+        const cur = remainingSigCounts.get(sig) || 0;
+        if (cur > 0) remainingSigCounts.set(sig, cur - 1);
+        return;
+      }
+      candidatesAfterIdCheck.push(rec);
+    });
+
+    candidatesAfterIdCheck.forEach((rec) => {
+      const sig = buildRecordSignature(rec);
+      const cur = remainingSigCounts.get(sig) || 0;
+      if (cur > 0) {
+        remainingSigCounts.set(sig, cur - 1);
+        skippedRecordsCount += 1;
+        return;
+      }
+
+      newRecordsToInsert.push({
+        record_date: rec.record_date,
+        truck_number: rec.truck_number,
+        quarry_name: rec.quarry_name,
+        stone_size: rec.stone_size,
+        kyin: rec.kyin,
+        kiln_number: rec.kiln_number,
+        remark: rec.remark,
+      });
+    });
+
+    let addedRecordsCount = 0;
+    let addedOptionsCount = 0;
+
+    if (state.useLocalFallback) {
+      newOptionsToInsert.forEach((opt) => {
+        const created = { id: nextLocalOptionId(), value: opt.value };
+        state.options[opt.category].push(created);
+        addedOptionsCount += 1;
+      });
+
+      newRecordsToInsert.forEach((rec) => {
+        const created = {
+          id: nextLocalRecordId(),
+          ...rec,
+          created_at: new Date().toISOString(),
+        };
+        state.records.push(created);
+        addedRecordsCount += 1;
+      });
+
+      sortRecordsInPlace();
+      saveToLocalStorage();
+      renderAll();
+    } else {
+      const CHUNK_SIZE = 100;
+
+      for (let i = 0; i < newOptionsToInsert.length; i += CHUNK_SIZE) {
+        const chunk = newOptionsToInsert.slice(i, i + CHUNK_SIZE);
+        const inserted = await supabaseRequest(state.dropdownTableName, {
+          method: 'POST',
+          headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+          body: JSON.stringify(chunk),
+        });
+        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+        rows.forEach((row) => {
+          if (CATEGORIES.includes(row.category)) {
+            state.options[row.category].push({ id: row.id, value: row.value });
+            addedOptionsCount += 1;
+          }
+        });
+      }
+
+      for (let i = 0; i < newRecordsToInsert.length; i += CHUNK_SIZE) {
+        const chunk = newRecordsToInsert.slice(i, i + CHUNK_SIZE);
+        const inserted = await supabaseRequest('stone_records', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(chunk),
+        });
+        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+        rows.forEach((row) => {
+          state.records.push(row);
+          addedRecordsCount += 1;
+        });
+      }
+
+      sortRecordsInPlace();
+      saveToLocalStorage();
+      renderAll();
+    }
+
+    showToast(
+      `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`,
+      'success'
+    );
+  } catch (err) {
+    console.error('Restore backup failed:', err);
+    showToast(STRINGS.messages.backupRestoreError, 'error');
+  } finally {
+    if (els.restoreBackupBtn) els.restoreBackupBtn.disabled = false;
+    if (els.downloadBackupBtn) els.downloadBackupBtn.disabled = false;
+    if (els.restoreBackupLabel) els.restoreBackupLabel.textContent = STRINGS.backupRestoreBtn;
+  }
+}
+
 // Event Listeners Setup
 function bindEvents() {
   els.addForm.addEventListener('submit', handleAddRecordSubmit);
@@ -1461,6 +1745,37 @@ function bindEvents() {
   }
 
   els.dropdownManagerForm.addEventListener('submit', handleDropdownBatchSubmit);
+
+  // Backup & Restore collapsible toggle and actions
+  if (els.backupToggleBtn && els.backupManagerBody) {
+    els.backupToggleBtn.addEventListener('click', () => {
+      const isCurrentlyHidden = els.backupManagerBody.hidden;
+      els.backupManagerBody.hidden = !isCurrentlyHidden;
+      const isNowExpanded = !els.backupManagerBody.hidden;
+      els.backupToggleBtn.setAttribute('aria-expanded', isNowExpanded ? 'true' : 'false');
+      if (els.backupToggleLabel) {
+        els.backupToggleLabel.textContent = isNowExpanded ? STRINGS.collapseDropdownsBtn : STRINGS.expandDropdownsBtn;
+      }
+    });
+  }
+
+  if (els.downloadBackupBtn) {
+    els.downloadBackupBtn.addEventListener('click', handleDownloadFullBackup);
+  }
+
+  if (els.restoreBackupBtn && els.restoreFileInput) {
+    els.restoreBackupBtn.addEventListener('click', () => {
+      els.restoreFileInput.click();
+    });
+
+    els.restoreFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) {
+        await handleRestoreBackupFile(file);
+      }
+    });
+  }
 
   // Edit modal events
   els.editForm.addEventListener('submit', handleEditRecordSubmit);

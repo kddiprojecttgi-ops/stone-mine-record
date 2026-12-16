@@ -1012,6 +1012,71 @@ input[type='date'].form-control {
   justify-content: flex-end;
 }
 
+/* Backup & Restore Section */
+.backup-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.backup-title-icon {
+  flex-shrink: 0;
+  color: var(--text-primary);
+}
+
+.backup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.backup-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.backup-block-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.backup-block-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-dark-solid {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.btn-dark-solid:hover {
+  background-color: #1e293b;
+}
+
+.btn-dark-solid:disabled,
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.backup-footnote {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 /* Modals */
 .modal-backdrop[hidden] {
   display: none;
