@@ -32,11 +32,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/icon-180x180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="theme-color" content="#0f2942" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="application-name" content="ကျောက်စာရင်း" />
     <meta name="msapplication-TileImage" content="/assets/icons/icon-192x192.png" />
-    <meta name="msapplication-TileColor" content="#1e3a5f" />
+    <meta name="msapplication-TileColor" content="#0f2942" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ကျောက်စာရင်း" />
@@ -45,7 +45,7 @@
     <!-- Top Header with Title Row + Shortcut Bar -->
     <header class="top-bar no-print">
       <div class="container top-bar-inner">
-        <a href="#top" class="brand-wordmark" data-str="appTitle">ကျောက်မိုင်း မှတ်တမ်းစာရင်း</a>
+        <a href="#top" class="brand-wordmark" data-str="appTitle">ကျောက်စာရင်း</a>
 
         <div class="top-actions">
           <button type="button" id="reload-page-btn" class="btn btn-primary">
@@ -165,7 +165,7 @@
               <select id="rec-kiln" name="kiln_number" class="form-control" required></select>
             </div>
 
-            <div class="field-group field-group-wide">
+            <div class="field-group">
               <label for="rec-remark" class="field-label" data-str="fields.remark">မှတ်ချက်</label>
               <input
                 type="text"
@@ -407,13 +407,13 @@
       <section id="cleared-records-section" class="surface-section" aria-labelledby="cleared-heading">
         <div class="table-toolbar no-print">
           <div class="toolbar-left">
-            <h2 id="cleared-heading" class="section-title" data-str="clearedRecordsTitle">ရှင်းပြီး မှတ်တမ်းများ စာရင်း</h2>
+            <h2 id="cleared-heading" class="section-title" data-str="clearedRecordsTitle">ငွေရှင်းပြီးမှတ်တမ်း</h2>
             <p id="cleared-count-text" class="records-meta"></p>
           </div>
         </div>
 
         <div class="table-scroll-wrap">
-          <table id="cleared-table" class="records-table">
+          <table id="cleared-table" class="records-table cleared-table">
             <thead>
               <tr class="header-row">
                 <th scope="col" class="col-no"><span class="th-title" data-str="fields.no">No</span></th>

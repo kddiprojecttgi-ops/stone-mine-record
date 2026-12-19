@@ -507,10 +507,10 @@ function closeFilterPopover() {
 function renderFilterPopoverContent(key) {
   const popover = els.filterPopover;
   if (!popover) return;
-  popover.innerHTML = '';
 
   const options = state.filterOptionsMap[key] || [];
   const selected = Array.isArray(state.filters[key]) ? state.filters[key] : [];
+  const frag = document.createDocumentFragment();
 
   // "All" checkbox row
   const allLabel = document.createElement('label');
@@ -537,18 +537,19 @@ function renderFilterPopoverContent(key) {
   });
 
   allLabel.append(allCheckbox, allText);
-  popover.appendChild(allLabel);
+  frag.appendChild(allLabel);
 
   const divider = document.createElement('div');
   divider.className = 'filter-option-divider';
   divider.setAttribute('role', 'separator');
-  popover.appendChild(divider);
+  frag.appendChild(divider);
 
   if (options.length === 0) {
     const emptyMsg = document.createElement('p');
     emptyMsg.className = 'filter-empty-msg';
     emptyMsg.textContent = STRINGS.filterNoItems;
-    popover.appendChild(emptyMsg);
+    frag.appendChild(emptyMsg);
+    popover.replaceChildren(frag);
     return;
   }
 
@@ -582,8 +583,10 @@ function renderFilterPopoverContent(key) {
     });
 
     rowLabel.append(cb, textSpan);
-    popover.appendChild(rowLabel);
+    frag.appendChild(rowLabel);
   });
+
+  popover.replaceChildren(frag);
 }
 
 function openFilterPopover(key, triggerEl) {
@@ -674,14 +677,16 @@ function renderDropdownManagerLists() {
   CATEGORIES.forEach((category) => {
     const listEl = document.getElementById(`opt-list-${category}`);
     if (!listEl) return;
-    listEl.innerHTML = '';
 
     const items = [...(state.options[category] || [])].sort((a, b) => compareAscending(a.value, b.value));
+    const frag = document.createDocumentFragment();
+
     if (items.length === 0) {
       const emptyLi = document.createElement('li');
       emptyLi.className = 'option-empty-text';
       emptyLi.textContent = STRINGS.noDropdownItems;
-      listEl.appendChild(emptyLi);
+      frag.appendChild(emptyLi);
+      listEl.replaceChildren(frag);
       return;
     }
 
@@ -697,20 +702,17 @@ function renderDropdownManagerLists() {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'option-delete-btn';
-      delBtn.innerHTML = '&times;';
+      delBtn.textContent = '×';
+      delBtn.dataset.category = category;
+      delBtn.dataset.id = String(item.id);
+      delBtn.dataset.value = item.value;
       delBtn.setAttribute('aria-label', `${STRINGS.deleteItemAriaPrefix} ${item.value}`);
-      delBtn.addEventListener('click', () => {
-        openConfirmModal(
-          STRINGS.deleteOptionTitle,
-          `${STRINGS.deleteOptionConfirmPrefix} "${item.value}" (${CATEGORY_LABELS[category]}) ${STRINGS.deleteOptionConfirmSuffix}`,
-          () => deleteDropdownOption(category, item.id)
-        );
-      });
 
-      li.appendChild(span);
-      li.appendChild(delBtn);
-      listEl.appendChild(li);
+      li.append(span, delBtn);
+      frag.appendChild(li);
     });
+
+    listEl.replaceChildren(frag);
   });
 }
 
@@ -828,9 +830,16 @@ function updateStoneCostCalculator(filteredRecords = null) {
   if (els.calcTotalCost) els.calcTotalCost.textContent = formatKyatAmount(totalCost);
 }
 
+function createCell(text, className = '') {
+  const td = document.createElement('td');
+  if (className) td.className = className;
+  td.textContent = text;
+  return td;
+}
+
 // Render Table Rows
 function renderTable() {
-  els.recordsTbody.innerHTML = '';
+  els.recordsTbody.replaceChildren();
 
   if (state.loading) {
     els.tableState.hidden = false;
@@ -891,44 +900,8 @@ function renderTable() {
 
   paginatedItems.forEach((rec, index) => {
     const tr = document.createElement('tr');
+    const recIdStr = String(rec.id);
 
-    // 1. No (ascending order 1, 2, 3, ... based on filtered result rows & page offset)
-    const tdNo = document.createElement('td');
-    tdNo.className = 'col-no';
-    tdNo.textContent = String(startIndex + index + 1);
-
-    // 2. Date (DD-MMM-YYYY)
-    const tdDate = document.createElement('td');
-    tdDate.className = 'col-date cell-mono';
-    tdDate.textContent = formatDisplayDate(rec.record_date);
-
-    // 3. Truck Number
-    const tdTruck = document.createElement('td');
-    tdTruck.textContent = rec.truck_number || '';
-
-    // 4. Quarry Name
-    const tdQuarry = document.createElement('td');
-    tdQuarry.textContent = rec.quarry_name || '';
-
-    // 5. Stone Size
-    const tdSize = document.createElement('td');
-    tdSize.textContent = rec.stone_size || '';
-
-    // 6. Kyin
-    const tdKyin = document.createElement('td');
-    tdKyin.className = 'col-kyin cell-mono';
-    tdKyin.textContent = rec.kyin || '';
-
-    // 7. Kiln Number
-    const tdKiln = document.createElement('td');
-    tdKiln.textContent = rec.kiln_number || '';
-
-    // 8. Remark
-    const tdRemark = document.createElement('td');
-    tdRemark.className = 'col-remark';
-    tdRemark.textContent = rec.remark || '';
-
-    // 9. Actions (Edit & Delete)
     const tdActions = document.createElement('td');
     tdActions.className = 'col-actions no-print';
 
@@ -939,21 +912,30 @@ function renderTable() {
     editBtn.type = 'button';
     editBtn.className = 'btn btn-secondary btn-sm';
     editBtn.textContent = STRINGS.editBtn;
-    editBtn.addEventListener('click', () => openEditModal(rec));
+    editBtn.dataset.action = 'edit';
+    editBtn.dataset.id = recIdStr;
 
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn btn-danger-ghost btn-sm';
     deleteBtn.textContent = STRINGS.deleteBtn;
-    deleteBtn.addEventListener('click', () => {
-      openConfirmModal(STRINGS.deleteRecordTitle, STRINGS.deleteRecordConfirm, () => deleteRecord(rec.id));
-    });
+    deleteBtn.dataset.action = 'delete';
+    deleteBtn.dataset.id = recIdStr;
 
-    actionWrap.appendChild(editBtn);
-    actionWrap.appendChild(deleteBtn);
+    actionWrap.append(editBtn, deleteBtn);
     tdActions.appendChild(actionWrap);
 
-    tr.append(tdNo, tdDate, tdTruck, tdQuarry, tdSize, tdKyin, tdKiln, tdRemark, tdActions);
+    tr.append(
+      createCell(String(startIndex + index + 1), 'col-no'),
+      createCell(formatDisplayDate(rec.record_date), 'col-date cell-mono'),
+      createCell(rec.truck_number || ''),
+      createCell(rec.quarry_name || ''),
+      createCell(rec.stone_size || ''),
+      createCell(rec.kyin || '', 'col-kyin cell-mono'),
+      createCell(rec.kiln_number || ''),
+      createCell(rec.remark || '', 'col-remark'),
+      tdActions
+    );
     fragment.appendChild(tr);
   });
 
@@ -962,11 +944,11 @@ function renderTable() {
 
 function renderClearedTable() {
   if (!els.clearedTbody) return;
-  els.clearedTbody.innerHTML = '';
+  els.clearedTbody.replaceChildren();
 
   const clearedRows = state.records.filter((rec) => {
     const remark = String(rec.remark || '').trim();
-    return remark.startsWith('ရှင်းပြီး') || remark.includes('ရှင်းပြီး') || remark.startsWith('ရှင်ပြီး') || remark.includes('ရှင်ပြီး');
+    return remark.includes('ရှင်းပြီး') || remark.includes('ရှင်ပြီး');
   });
 
   if (els.clearedCountText) {
@@ -984,27 +966,22 @@ function renderClearedTable() {
 
   clearedRows.forEach((rec, index) => {
     const tr = document.createElement('tr');
-
-    const tdNo = document.createElement('td');
-    tdNo.className = 'col-no';
-    tdNo.textContent = String(index + 1);
-
-    const tdDate = document.createElement('td');
-    tdDate.className = 'col-date cell-mono';
-    tdDate.textContent = formatDisplayDate(rec.record_date);
-
-    const tdQuarry = document.createElement('td');
-    tdQuarry.textContent = rec.quarry_name || '';
-
-    const tdRemark = document.createElement('td');
-    tdRemark.className = 'col-remark';
-    tdRemark.textContent = rec.remark || '';
-
-    tr.append(tdNo, tdDate, tdQuarry, tdRemark);
+    tr.append(
+      createCell(String(index + 1), 'col-no'),
+      createCell(formatDisplayDate(rec.record_date), 'col-date cell-mono'),
+      createCell(rec.quarry_name || ''),
+      createCell(rec.remark || '', 'col-remark')
+    );
     fragment.appendChild(tr);
   });
 
   els.clearedTbody.appendChild(fragment);
+}
+
+function renderRecordViews() {
+  renderFilterDropdowns();
+  renderTable();
+  renderClearedTable();
 }
 
 function renderAll() {
@@ -1062,7 +1039,7 @@ async function handleAddRecordSubmit(event) {
     state.records.unshift(createdRecord);
     sortRecordsInPlace();
     saveToLocalStorage();
-    renderAll();
+    renderRecordViews();
 
     els.recRemark.value = '';
     showToast(STRINGS.messages.recordAdded, 'success');
@@ -1143,7 +1120,7 @@ async function handleEditRecordSubmit(event) {
 
     sortRecordsInPlace();
     saveToLocalStorage();
-    renderAll();
+    renderRecordViews();
     closeEditModal();
     showToast(STRINGS.messages.recordUpdated, 'success');
   } catch (err) {
@@ -1162,7 +1139,7 @@ async function deleteRecord(id) {
     }
     state.records = state.records.filter((r) => String(r.id) !== String(id));
     saveToLocalStorage();
-    renderAll();
+    renderRecordViews();
     showToast(STRINGS.messages.recordDeleted, 'success');
   } catch (err) {
     console.error('Delete record failed:', err);
@@ -1171,16 +1148,16 @@ async function deleteRecord(id) {
 }
 
 // CRUD: Dropdown Options
-async function addDropdownOption(category, rawValue, silent = false) {
+async function addDropdownOption(category, rawValue) {
   const value = rawValue.trim();
   if (!value) {
-    if (!silent) showToast(STRINGS.messages.optionEmpty, 'error');
+    showToast(STRINGS.messages.optionEmpty, 'error');
     return false;
   }
 
   const exists = state.options[category].some((opt) => opt.value.toLowerCase() === value.toLowerCase());
   if (exists) {
-    if (!silent) showToast(STRINGS.messages.optionDuplicate, 'error');
+    showToast(STRINGS.messages.optionDuplicate, 'error');
     return false;
   }
 
@@ -1202,11 +1179,11 @@ async function addDropdownOption(category, rawValue, silent = false) {
     saveToLocalStorage();
     renderAll();
 
-    if (!silent) showToast(STRINGS.messages.optionAdded, 'success');
+    showToast(STRINGS.messages.optionAdded, 'success');
     return true;
   } catch (err) {
     console.error('Add option failed:', err);
-    if (!silent) showToast(STRINGS.messages.saveError, 'error');
+    showToast(STRINGS.messages.saveError, 'error');
     return false;
   }
 }
@@ -1225,33 +1202,6 @@ async function deleteDropdownOption(category, id) {
   } catch (err) {
     console.error('Delete option failed:', err);
     showToast(STRINGS.messages.saveError, 'error');
-  }
-}
-
-async function handleDropdownBatchSubmit(event) {
-  event.preventDefault();
-  const inputs = Array.from(document.querySelectorAll('[data-category-input]'));
-  const filled = inputs.filter((inp) => inp.value.trim().length > 0);
-
-  if (filled.length === 0) {
-    showToast(STRINGS.messages.optionEmpty, 'error');
-    return;
-  }
-
-  let addedCount = 0;
-  for (const input of filled) {
-    const category = input.dataset.categoryInput;
-    const ok = await addDropdownOption(category, input.value, true);
-    if (ok) {
-      input.value = '';
-      addedCount += 1;
-    }
-  }
-
-  if (addedCount > 0) {
-    showToast(STRINGS.messages.optionsBatchAdded, 'success');
-  } else {
-    showToast(STRINGS.messages.optionDuplicate, 'error');
   }
 }
 
@@ -1645,8 +1595,44 @@ function bindEvents() {
     });
   }
 
-  window.addEventListener('resize', positionFilterPopover);
-  window.addEventListener('scroll', positionFilterPopover, { passive: true });
+  // Event delegation for table row edit/delete actions
+  els.recordsTbody.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.dataset.action === 'edit') {
+      const rec = state.records.find((r) => String(r.id) === id);
+      if (rec) openEditModal(rec);
+    } else if (btn.dataset.action === 'delete') {
+      openConfirmModal(STRINGS.deleteRecordTitle, STRINGS.deleteRecordConfirm, () => deleteRecord(id));
+    }
+  });
+
+  // Event delegation for dropdown option delete buttons
+  if (els.dropdownManagerBody) {
+    els.dropdownManagerBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.option-delete-btn');
+      if (!btn) return;
+      const { category, id, value } = btn.dataset;
+      if (!category || !id) return;
+      openConfirmModal(
+        STRINGS.deleteOptionTitle,
+        `${STRINGS.deleteOptionConfirmPrefix} "${value}" (${CATEGORY_LABELS[category]}) ${STRINGS.deleteOptionConfirmSuffix}`,
+        () => deleteDropdownOption(category, id)
+      );
+    });
+  }
+
+  let popoverRafId = 0;
+  const schedulePopoverReposition = () => {
+    if (!state.activeFilterKey || popoverRafId) return;
+    popoverRafId = window.requestAnimationFrame(() => {
+      popoverRafId = 0;
+      positionFilterPopover();
+    });
+  };
+  window.addEventListener('resize', schedulePopoverReposition, { passive: true });
+  window.addEventListener('scroll', schedulePopoverReposition, { passive: true });
 
   els.clearFiltersBtn.addEventListener('click', () => {
     state.filters.date = '';
@@ -1744,7 +1730,7 @@ function bindEvents() {
     });
   }
 
-  els.dropdownManagerForm.addEventListener('submit', handleDropdownBatchSubmit);
+  els.dropdownManagerForm.addEventListener('submit', (e) => e.preventDefault());
 
   // Backup & Restore collapsible toggle and actions
   if (els.backupToggleBtn && els.backupManagerBody) {

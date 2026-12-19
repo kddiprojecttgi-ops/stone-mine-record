@@ -1,10 +1,6 @@
 export const STRINGS = {
   // App & Header
   appTitle: 'ကျောက်စာရင်း',
-  appSubtitle: 'Stone Mine Daily Dispatch & Quarry Record Ledger',
-  navAddRecord: 'မှတ်တမ်းအသစ်ထည့်ရန်',
-  navRecords: 'မှတ်တမ်းဇယား',
-  navDropdowns: 'Dropdown စာရင်းများ',
   shortcutStoneCalc: 'ကျောက်ဖိုးတွက်ရန်',
   shortcutRecordsTable: 'ငွေရှင်းပြီးမှတ်တမ်း',
   shortcutManageDropdowns: 'စာရင်းများစီမံခန့်ခွဲရန်',
@@ -62,15 +58,6 @@ export const STRINGS = {
   filterNoItems: 'ရွေးချယ်စရာ မရှိပါ',
   filterDateStart: 'မှ',
   filterDateEnd: 'ထိ',
-  filters: {
-    date: 'ဥပမာ 20-Jan-2026',
-    truckNumber: 'ကားနံပါတ် စစ်ရန်',
-    quarryName: 'ကျောက်ကွင်း စစ်ရန်',
-    stoneSize: 'ကျောက်ဆိုဒ် စစ်ရန်',
-    kyin: 'ကျင်း စစ်ရန်',
-    kilnNumber: 'ဖိုနံပါတ် စစ်ရန်',
-    remark: 'မှတ်ချက် ရှာရန်',
-  },
 
   // Row Actions
   editBtn: 'ပြင်မည်',
@@ -104,7 +91,6 @@ export const STRINGS = {
     kilnNumber: 'ဖိုနံပါတ် အသစ်ထည့်ရန်',
   },
   addItemBtn: 'ထည့်မည်',
-  addAllFilledBtn: 'ဖြည့်ထားသည်များ အားလုံးထည့်မည်',
   noDropdownItems: 'စာရင်း မရှိသေးပါ',
   deleteItemAriaPrefix: 'ဖျက်ရန် -',
 
@@ -153,7 +139,6 @@ export const STRINGS = {
     optionEmpty: 'ထည့်သွင်းလိုသော စာသားကို ရိုက်ထည့်ပါ။',
     optionDuplicate: 'ဤစာရင်းသည် ရှိပြီးသား ဖြစ်ပါသည်။',
     optionAdded: 'Dropdown စာရင်းအသစ် ထည့်သွင်းပြီးပါပြီ။',
-    optionsBatchAdded: 'ထည့်သွင်းထားသော စာရင်းအသစ်များကို သိမ်းဆည်းပြီးပါပြီ။',
     optionDeleted: 'Dropdown စာရင်းမှ ဖျက်သိမ်းပြီးပါပြီ။',
     saveError: 'ဒေတာ သိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်။ ထပ်မံကြိုးစားပါ။',
     syncSuccess: 'Supabase နှင့် အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ။',
