@@ -8,6 +8,7 @@ import {
   googleSignIn,
   googleSignOut,
   initGoogleAuth,
+  isValidSpreadsheetId,
   loadLinkedSheetMeta,
   pullBackupFromSheet,
   pushBackupToSheet,
@@ -109,6 +110,7 @@ const state = {
   dropdownTableName: PRIMARY_DROPDOWN_TABLE,
   currentPage: 1,
   pageSize: 50,
+  loadRequestSeq: 0,
   pendingConfirmAction: null,
   gsheets: {
     user: null,
@@ -134,6 +136,7 @@ const els = {
   recRemark: document.getElementById('rec-remark'),
   addRecordError: document.getElementById('add-record-error'),
   resetRecordBtn: document.getElementById('reset-record-btn'),
+  submitRecordBtn: document.getElementById('submit-record-btn'),
   recordsTbody: document.getElementById('records-tbody'),
   recordsCountText: document.getElementById('records-count-text'),
   clearedTbody: document.getElementById('cleared-tbody'),
@@ -202,6 +205,7 @@ const els = {
   editRecKiln: document.getElementById('edit-rec-kiln'),
   editRecRemark: document.getElementById('edit-rec-remark'),
   editRecordError: document.getElementById('edit-record-error'),
+  editSaveBtn: document.getElementById('edit-save-btn'),
   confirmModal: document.getElementById('confirm-modal'),
   confirmModalTitle: document.getElementById('confirm-modal-title'),
   confirmModalMessage: document.getElementById('confirm-modal-message'),
@@ -363,14 +367,35 @@ function sortRecordsInPlace() {
   });
 }
 
+async function fetchAllSupabaseRows(path) {
+  const PAGE_SIZE = 1000;
+  let offset = 0;
+  const allRows = [];
+
+  while (true) {
+    const batch = await supabaseRequest(path, {
+      headers: {
+        Range: `${offset}-${offset + PAGE_SIZE - 1}`,
+        'Range-Unit': 'items',
+      },
+    });
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    allRows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
+  }
+
+  return allRows;
+}
+
 async function fetchDropdownOptionsWithFallback() {
   try {
-    const data = await supabaseRequest(`${PRIMARY_DROPDOWN_TABLE}?select=*&order=id.asc`);
+    const data = await fetchAllSupabaseRows(`${PRIMARY_DROPDOWN_TABLE}?select=*&order=id.asc`);
     state.dropdownTableName = PRIMARY_DROPDOWN_TABLE;
     return data;
   } catch (err) {
     if (err && (err.status === 404 || err.code === 'PGRST205')) {
-      const fallbackData = await supabaseRequest(`${FALLBACK_DROPDOWN_TABLE}?select=*&order=id.asc`);
+      const fallbackData = await fetchAllSupabaseRows(`${FALLBACK_DROPDOWN_TABLE}?select=*&order=id.asc`);
       state.dropdownTableName = FALLBACK_DROPDOWN_TABLE;
       return fallbackData;
     }
@@ -391,17 +416,20 @@ function setConnectionStatus(status) {
   }
 }
 
-// Initial Data Load
+// Initial Data Load (guarded against overlapping requests)
 async function loadAllData() {
+  const requestId = ++state.loadRequestSeq;
   state.loading = true;
   setConnectionStatus('connecting');
   renderTable();
 
   try {
     const [recordsData, optionsData] = await Promise.all([
-      supabaseRequest('stone_records?select=*&order=record_date.desc,id.desc'),
+      fetchAllSupabaseRows('stone_records?select=*&order=record_date.desc,id.desc'),
       fetchDropdownOptionsWithFallback(),
     ]);
+
+    if (requestId !== state.loadRequestSeq) return;
 
     state.useLocalFallback = false;
     els.supabaseNotice.hidden = true;
@@ -422,6 +450,7 @@ async function loadAllData() {
 
     saveToLocalStorage();
   } catch (err) {
+    if (requestId !== state.loadRequestSeq) return;
     console.warn('Supabase sync unavailable, switching to local fallback mode:', err);
     state.useLocalFallback = true;
     setConnectionStatus('connecting');
@@ -430,8 +459,10 @@ async function loadAllData() {
     loadFromLocalStorage();
     sortRecordsInPlace();
   } finally {
-    state.loading = false;
-    renderAll();
+    if (requestId === state.loadRequestSeq) {
+      state.loading = false;
+      renderAll();
+    }
   }
 }
 
@@ -443,12 +474,12 @@ function compareAscending(a, b) {
 // Populate <select> Elements (sorted ascending)
 function populateSelect(selectEl, category, selectedValue = '') {
   const options = [...(state.options[category] || [])].sort((a, b) => compareAscending(a.value, b.value));
-  selectEl.innerHTML = '';
+  const frag = document.createDocumentFragment();
 
   const placeholderOption = document.createElement('option');
   placeholderOption.value = '';
   placeholderOption.textContent = options.length > 0 ? STRINGS.selectPlaceholder : STRINGS.noOptionsHint;
-  selectEl.appendChild(placeholderOption);
+  frag.appendChild(placeholderOption);
 
   let foundSelected = false;
   options.forEach((opt) => {
@@ -459,7 +490,7 @@ function populateSelect(selectEl, category, selectedValue = '') {
       optionEl.selected = true;
       foundSelected = true;
     }
-    selectEl.appendChild(optionEl);
+    frag.appendChild(optionEl);
   });
 
   // Preserve historical value during Edit even if removed from dropdown options
@@ -468,8 +499,10 @@ function populateSelect(selectEl, category, selectedValue = '') {
     legacyOption.value = selectedValue;
     legacyOption.textContent = selectedValue;
     legacyOption.selected = true;
-    selectEl.appendChild(legacyOption);
+    frag.appendChild(legacyOption);
   }
+
+  selectEl.replaceChildren(frag);
 }
 
 const FILTER_TRIGGER_ID_MAP = {
@@ -539,7 +572,7 @@ function closeFilterPopover() {
   state.activeFilterTrigger = null;
   if (els.filterPopover) {
     els.filterPopover.hidden = true;
-    els.filterPopover.innerHTML = '';
+    els.filterPopover.replaceChildren();
   }
 }
 
@@ -649,11 +682,13 @@ function openFilterPopover(key, triggerEl) {
 }
 
 function renderFilterDropdowns() {
-  // 1. Single date filter input value
+  // 1. Sync date filter input values
   const dateInput = document.getElementById('filter-date');
-  if (dateInput) {
-    dateInput.value = state.filters.date || '';
-  }
+  if (dateInput) dateInput.value = state.filters.date || '';
+  const startInput = document.getElementById('filter-date-start');
+  if (startInput) startInput.value = state.filters.dateStart || '';
+  const endInput = document.getElementById('filter-date-end');
+  if (endInput) endInput.value = state.filters.dateEnd || '';
 
   // 2. Category filter option lists (options + record values + active selections, sorted ascending)
   CATEGORIES.forEach((cat) => {
@@ -1030,33 +1065,51 @@ function renderAll() {
   renderClearedTable();
 }
 
+function extractRecordFormPayload(dateEl, truckEl, quarryEl, sizeEl, kyinEl, kilnEl, remarkEl) {
+  return {
+    record_date: dateEl.value.trim(),
+    truck_number: truckEl.value.trim(),
+    quarry_name: quarryEl.value.trim(),
+    stone_size: sizeEl.value.trim(),
+    kyin: kyinEl.value.trim(),
+    kiln_number: kilnEl.value.trim(),
+    remark: remarkEl.value.trim(),
+  };
+}
+
+function hasRequiredRecordFields(payload) {
+  return Boolean(
+    payload.record_date &&
+      payload.truck_number &&
+      payload.quarry_name &&
+      payload.stone_size &&
+      payload.kyin &&
+      payload.kiln_number
+  );
+}
+
 // CRUD: Add Record
 async function handleAddRecordSubmit(event) {
   event.preventDefault();
   els.addRecordError.hidden = true;
 
-  const payload = {
-    record_date: els.recDate.value.trim(),
-    truck_number: els.recTruck.value.trim(),
-    quarry_name: els.recQuarry.value.trim(),
-    stone_size: els.recSize.value.trim(),
-    kyin: els.recKyin.value.trim(),
-    kiln_number: els.recKiln.value.trim(),
-    remark: els.recRemark.value.trim(),
-  };
+  const payload = extractRecordFormPayload(
+    els.recDate,
+    els.recTruck,
+    els.recQuarry,
+    els.recSize,
+    els.recKyin,
+    els.recKiln,
+    els.recRemark
+  );
 
-  if (
-    !payload.record_date ||
-    !payload.truck_number ||
-    !payload.quarry_name ||
-    !payload.stone_size ||
-    !payload.kyin ||
-    !payload.kiln_number
-  ) {
+  if (!hasRequiredRecordFields(payload)) {
     els.addRecordError.textContent = STRINGS.messages.requiredFields;
     els.addRecordError.hidden = false;
     return;
   }
+
+  if (els.submitRecordBtn) els.submitRecordBtn.disabled = true;
 
   try {
     let createdRecord;
@@ -1073,6 +1126,9 @@ async function handleAddRecordSubmit(event) {
         body: JSON.stringify(payload),
       });
       createdRecord = Array.isArray(inserted) ? inserted[0] : inserted;
+      if (!createdRecord || createdRecord.id === undefined) {
+        throw new Error('Empty insert response from Supabase');
+      }
     }
 
     state.records.unshift(createdRecord);
@@ -1085,11 +1141,14 @@ async function handleAddRecordSubmit(event) {
   } catch (err) {
     console.error('Add record failed:', err);
     showToast(STRINGS.messages.saveError, 'error');
+  } finally {
+    if (els.submitRecordBtn) els.submitRecordBtn.disabled = false;
   }
 }
 
 // CRUD: Edit Record
 function openEditModal(record) {
+  if (!record) return;
   els.editRecordError.hidden = true;
   els.editRecId.value = record.id;
   els.editRecDate.value = record.record_date;
@@ -1113,28 +1172,23 @@ async function handleEditRecordSubmit(event) {
   els.editRecordError.hidden = true;
 
   const id = els.editRecId.value;
-  const payload = {
-    record_date: els.editRecDate.value.trim(),
-    truck_number: els.editRecTruck.value.trim(),
-    quarry_name: els.editRecQuarry.value.trim(),
-    stone_size: els.editRecSize.value.trim(),
-    kyin: els.editRecKyin.value.trim(),
-    kiln_number: els.editRecKiln.value.trim(),
-    remark: els.editRecRemark.value.trim(),
-  };
+  const payload = extractRecordFormPayload(
+    els.editRecDate,
+    els.editRecTruck,
+    els.editRecQuarry,
+    els.editRecSize,
+    els.editRecKyin,
+    els.editRecKiln,
+    els.editRecRemark
+  );
 
-  if (
-    !payload.record_date ||
-    !payload.truck_number ||
-    !payload.quarry_name ||
-    !payload.stone_size ||
-    !payload.kyin ||
-    !payload.kiln_number
-  ) {
+  if (!hasRequiredRecordFields(payload)) {
     els.editRecordError.textContent = STRINGS.messages.requiredFields;
     els.editRecordError.hidden = false;
     return;
   }
+
+  if (els.editSaveBtn) els.editSaveBtn.disabled = true;
 
   try {
     let updatedRecord;
@@ -1152,7 +1206,7 @@ async function handleEditRecordSubmit(event) {
       });
       updatedRecord = Array.isArray(updated) ? updated[0] : updated;
       const idx = state.records.findIndex((r) => String(r.id) === String(id));
-      if (idx !== -1 && updatedRecord) {
+      if (idx !== -1 && updatedRecord && updatedRecord.id !== undefined) {
         state.records[idx] = updatedRecord;
       }
     }
@@ -1165,6 +1219,8 @@ async function handleEditRecordSubmit(event) {
   } catch (err) {
     console.error('Update record failed:', err);
     showToast(STRINGS.messages.saveError, 'error');
+  } finally {
+    if (els.editSaveBtn) els.editSaveBtn.disabled = false;
   }
 }
 
@@ -1211,6 +1267,9 @@ async function addDropdownOption(category, rawValue) {
         body: JSON.stringify({ category, value }),
       });
       const row = Array.isArray(inserted) ? inserted[0] : inserted;
+      if (!row || row.id === undefined) {
+        throw new Error('Empty option insert response from Supabase');
+      }
       createdOpt = { id: row.id, value: row.value };
     }
 
@@ -1396,6 +1455,8 @@ function normalizeImportedOptions(parsed) {
   return list;
 }
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 function normalizeImportedRecords(parsed) {
   const rawList = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.records) ? parsed.records : null;
   if (!rawList) return null;
@@ -1404,24 +1465,28 @@ function normalizeImportedRecords(parsed) {
     .filter((item) => item && typeof item === 'object')
     .map((item) => ({
       id: item.id,
-      record_date: String(item.record_date || '').trim(),
-      truck_number: String(item.truck_number || '').trim(),
-      quarry_name: String(item.quarry_name || '').trim(),
-      stone_size: String(item.stone_size || '').trim(),
-      kyin: String(item.kyin || '').trim(),
-      kiln_number: String(item.kiln_number || '').trim(),
-      remark: String(item.remark || '').trim(),
-      created_at: String(item.created_at || '').trim(),
+      record_date: String(item.record_date ?? '').trim(),
+      truck_number: String(item.truck_number ?? '').trim(),
+      quarry_name: String(item.quarry_name ?? '').trim(),
+      stone_size: String(item.stone_size ?? '').trim(),
+      kyin: String(item.kyin ?? '').trim(),
+      kiln_number: String(item.kiln_number ?? '').trim(),
+      remark: String(item.remark ?? '').trim(),
+      created_at: String(item.created_at ?? '').trim(),
     }))
     .filter(
       (rec) =>
-        rec.record_date &&
+        ISO_DATE_PATTERN.test(rec.record_date) &&
         rec.truck_number &&
         rec.quarry_name &&
         rec.stone_size &&
         rec.kyin &&
         rec.kiln_number
     );
+}
+
+function formatRestoreSummary(addedRecordsCount, addedOptionsCount, skippedRecordsCount) {
+  return `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`;
 }
 
 async function importBackupData(importedRecords, importedOptions) {
@@ -1495,59 +1560,64 @@ async function importBackupData(importedRecords, importedOptions) {
   let addedRecordsCount = 0;
   let addedOptionsCount = 0;
 
-  if (state.useLocalFallback) {
-    newOptionsToInsert.forEach((opt) => {
-      const created = { id: nextLocalOptionId(), value: opt.value };
-      state.options[opt.category].push(created);
-      addedOptionsCount += 1;
-    });
-
-    newRecordsToInsert.forEach((rec) => {
-      const created = {
-        id: nextLocalRecordId(),
-        ...rec,
-        created_at: new Date().toISOString(),
-      };
-      state.records.push(created);
-      addedRecordsCount += 1;
-    });
-  } else {
-    const CHUNK_SIZE = 100;
-
-    for (let i = 0; i < newOptionsToInsert.length; i += CHUNK_SIZE) {
-      const chunk = newOptionsToInsert.slice(i, i + CHUNK_SIZE);
-      const inserted = await supabaseRequest(state.dropdownTableName, {
-        method: 'POST',
-        headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
-        body: JSON.stringify(chunk),
+  try {
+    if (state.useLocalFallback) {
+      newOptionsToInsert.forEach((opt) => {
+        const created = { id: nextLocalOptionId(), value: opt.value };
+        state.options[opt.category].push(created);
+        addedOptionsCount += 1;
       });
-      const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
-      rows.forEach((row) => {
-        if (CATEGORIES.includes(row.category)) {
-          state.options[row.category].push({ id: row.id, value: row.value });
-          addedOptionsCount += 1;
-        }
-      });
-    }
 
-    for (let i = 0; i < newRecordsToInsert.length; i += CHUNK_SIZE) {
-      const chunk = newRecordsToInsert.slice(i, i + CHUNK_SIZE);
-      const inserted = await supabaseRequest('stone_records', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(chunk),
-      });
-      const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
-      rows.forEach((row) => {
-        state.records.push(row);
+      newRecordsToInsert.forEach((rec) => {
+        const created = {
+          id: nextLocalRecordId(),
+          ...rec,
+          created_at: new Date().toISOString(),
+        };
+        state.records.push(created);
         addedRecordsCount += 1;
       });
+    } else {
+      const CHUNK_SIZE = 100;
+
+      for (let i = 0; i < newOptionsToInsert.length; i += CHUNK_SIZE) {
+        const chunk = newOptionsToInsert.slice(i, i + CHUNK_SIZE);
+        const inserted = await supabaseRequest(state.dropdownTableName, {
+          method: 'POST',
+          headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+          body: JSON.stringify(chunk),
+        });
+        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+        rows.forEach((row) => {
+          if (CATEGORIES.includes(row.category)) {
+            state.options[row.category].push({ id: row.id, value: row.value });
+            addedOptionsCount += 1;
+          }
+        });
+      }
+
+      for (let i = 0; i < newRecordsToInsert.length; i += CHUNK_SIZE) {
+        const chunk = newRecordsToInsert.slice(i, i + CHUNK_SIZE);
+        const inserted = await supabaseRequest('stone_records', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(chunk),
+        });
+        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+        rows.forEach((row) => {
+          state.records.push(row);
+          addedRecordsCount += 1;
+        });
+      }
+    }
+  } finally {
+    // Keep local cache & UI synchronized even if a later chunk fails
+    if (addedRecordsCount > 0 || addedOptionsCount > 0) {
+      sortRecordsInPlace();
+      saveToLocalStorage();
+      renderAll();
     }
   }
-
-  sortRecordsInPlace();
-  saveToLocalStorage();
-  renderAll();
 
   return { addedRecordsCount, addedOptionsCount, skippedRecordsCount };
 }
@@ -1582,10 +1652,7 @@ async function handleRestoreBackupFile(file) {
       importedOptions
     );
 
-    showToast(
-      `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`,
-      'success'
-    );
+    showToast(formatRestoreSummary(addedRecordsCount, addedOptionsCount, skippedRecordsCount), 'success');
   } catch (err) {
     console.error('Restore backup failed:', err);
     showToast(STRINGS.messages.backupRestoreError, 'error');
@@ -1647,7 +1714,7 @@ function renderGoogleSheetsState() {
     els.gsheetsUserEmail.textContent = user?.email || user?.displayName || '';
   }
 
-  const hasSheet = Boolean(linkedMeta && linkedMeta.spreadsheetId);
+  const hasSheet = Boolean(linkedMeta && isValidSpreadsheetId(linkedMeta.spreadsheetId));
   if (els.gsheetsSetupRow) els.gsheetsSetupRow.hidden = hasSheet;
   if (els.gsheetsLinkedPanel) els.gsheetsLinkedPanel.hidden = !hasSheet;
 
@@ -1880,10 +1947,7 @@ async function executeRestoreFromGoogleSheets(importedRecords, importedOptions, 
     saveLinkedSheetMeta(updatedMeta);
     renderGoogleSheetsState();
 
-    showToast(
-      `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`,
-      'success'
-    );
+    showToast(formatRestoreSummary(addedRecordsCount, addedOptionsCount, skippedRecordsCount), 'success');
   } catch (err) {
     console.error('Google Sheets restore failed:', err);
     showToast(STRINGS.messages.backupRestoreError, 'error');
@@ -2014,12 +2078,17 @@ function bindEvents() {
   });
 
   // Pagination event listeners
+  const scrollToRecordsTop = () => {
+    const section = document.getElementById('records-section');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   if (els.prevPageBtn) {
     els.prevPageBtn.addEventListener('click', () => {
       if (state.currentPage > 1) {
         state.currentPage -= 1;
         renderTable();
-        window.scrollTo({ top: 300, behavior: 'smooth' });
+        scrollToRecordsTop();
       }
     });
   }
@@ -2031,7 +2100,7 @@ function bindEvents() {
       if (state.currentPage < totalPages) {
         state.currentPage += 1;
         renderTable();
-        window.scrollTo({ top: 300, behavior: 'smooth' });
+        scrollToRecordsTop();
       }
     });
   }
@@ -2047,20 +2116,27 @@ function bindEvents() {
     btn.addEventListener('click', async () => {
       const category = btn.dataset.addCategory;
       const input = document.querySelector(`[data-category-input="${category}"]`);
-      if (!input) return;
-      const ok = await addDropdownOption(category, input.value);
-      if (ok) input.value = '';
-      input.focus();
+      if (!input || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const ok = await addDropdownOption(category, input.value);
+        if (ok) input.value = '';
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
     });
   });
 
   document.querySelectorAll('[data-category-input]').forEach((input) => {
-    input.addEventListener('keydown', async (e) => {
+    input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         const category = input.dataset.categoryInput;
-        const ok = await addDropdownOption(category, input.value);
-        if (ok) input.value = '';
+        const addBtn = document.querySelector(`[data-add-category="${category}"]`);
+        if (addBtn) {
+          addBtn.click();
+        }
       }
     });
   });
@@ -2075,32 +2151,23 @@ function bindEvents() {
     priceInput.addEventListener('change', () => updateStoneCostCalculator());
   });
 
-  if (els.dropdownToggleBtn && els.dropdownManagerBody) {
-    els.dropdownToggleBtn.addEventListener('click', () => {
-      const isCurrentlyHidden = els.dropdownManagerBody.hidden;
-      els.dropdownManagerBody.hidden = !isCurrentlyHidden;
-      const isNowExpanded = !els.dropdownManagerBody.hidden;
-      els.dropdownToggleBtn.setAttribute('aria-expanded', isNowExpanded ? 'true' : 'false');
-      if (els.dropdownToggleLabel) {
-        els.dropdownToggleLabel.textContent = isNowExpanded ? STRINGS.collapseDropdownsBtn : STRINGS.expandDropdownsBtn;
+  const bindCollapsibleToggle = (toggleBtn, bodyEl, labelEl) => {
+    if (!toggleBtn || !bodyEl) return;
+    toggleBtn.addEventListener('click', () => {
+      bodyEl.hidden = !bodyEl.hidden;
+      const isExpanded = !bodyEl.hidden;
+      toggleBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      if (labelEl) {
+        labelEl.textContent = isExpanded ? STRINGS.collapseDropdownsBtn : STRINGS.expandDropdownsBtn;
       }
     });
-  }
+  };
 
+  bindCollapsibleToggle(els.dropdownToggleBtn, els.dropdownManagerBody, els.dropdownToggleLabel);
   els.dropdownManagerForm.addEventListener('submit', (e) => e.preventDefault());
 
   // Backup & Restore collapsible toggle and actions
-  if (els.backupToggleBtn && els.backupManagerBody) {
-    els.backupToggleBtn.addEventListener('click', () => {
-      const isCurrentlyHidden = els.backupManagerBody.hidden;
-      els.backupManagerBody.hidden = !isCurrentlyHidden;
-      const isNowExpanded = !els.backupManagerBody.hidden;
-      els.backupToggleBtn.setAttribute('aria-expanded', isNowExpanded ? 'true' : 'false');
-      if (els.backupToggleLabel) {
-        els.backupToggleLabel.textContent = isNowExpanded ? STRINGS.collapseDropdownsBtn : STRINGS.expandDropdownsBtn;
-      }
-    });
-  }
+  bindCollapsibleToggle(els.backupToggleBtn, els.backupManagerBody, els.backupToggleLabel);
 
   if (els.downloadBackupBtn) {
     els.downloadBackupBtn.addEventListener('click', handleDownloadFullBackup);

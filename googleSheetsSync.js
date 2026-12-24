@@ -78,12 +78,14 @@ export async function googleSignOut() {
   await signOut(auth);
 }
 
-export function getCachedAccessToken() {
-  return cachedAccessToken;
-}
-
 export function clearCachedAccessToken() {
   cachedAccessToken = null;
+}
+
+const SPREADSHEET_ID_PATTERN = /^[a-zA-Z0-9-_]{15,}$/;
+
+export function isValidSpreadsheetId(id) {
+  return SPREADSHEET_ID_PATTERN.test(String(id || '').trim());
 }
 
 // Store only non-sensitive spreadsheet metadata (never access tokens)
@@ -92,9 +94,11 @@ export function loadLinkedSheetMeta() {
     const raw = localStorage.getItem(GSHEETS_META_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !parsed.spreadsheetId) return null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const cleanId = String(parsed.spreadsheetId || '').trim();
+    if (!isValidSpreadsheetId(cleanId)) return null;
     return {
-      spreadsheetId: String(parsed.spreadsheetId).trim(),
+      spreadsheetId: cleanId,
       spreadsheetTitle: String(parsed.spreadsheetTitle || '').trim(),
       lastSyncAt: String(parsed.lastSyncAt || '').trim(),
     };
@@ -105,14 +109,15 @@ export function loadLinkedSheetMeta() {
 
 export function saveLinkedSheetMeta(meta) {
   try {
-    if (!meta || !meta.spreadsheetId) {
+    const cleanId = String(meta?.spreadsheetId || '').trim();
+    if (!meta || !isValidSpreadsheetId(cleanId)) {
       localStorage.removeItem(GSHEETS_META_STORAGE_KEY);
       return;
     }
     localStorage.setItem(
       GSHEETS_META_STORAGE_KEY,
       JSON.stringify({
-        spreadsheetId: String(meta.spreadsheetId).trim(),
+        spreadsheetId: cleanId,
         spreadsheetTitle: String(meta.spreadsheetTitle || '').trim(),
         lastSyncAt: String(meta.lastSyncAt || '').trim(),
       })
@@ -126,8 +131,8 @@ export function extractSpreadsheetId(rawInput) {
   const input = String(rawInput || '').trim();
   if (!input) return '';
   const urlMatch = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-  if (urlMatch && urlMatch[1]) return urlMatch[1];
-  if (/^[a-zA-Z0-9-_]{15,}$/.test(input)) return input;
+  if (urlMatch && urlMatch[1] && isValidSpreadsheetId(urlMatch[1])) return urlMatch[1];
+  if (isValidSpreadsheetId(input)) return input;
   return '';
 }
 
@@ -210,7 +215,10 @@ export async function createBackupSpreadsheet(title = 'ကျောက်စာ�
     body: JSON.stringify(payload),
   });
 
-  const spreadsheetId = created?.spreadsheetId || '';
+  const spreadsheetId = String(created?.spreadsheetId || '').trim();
+  if (!isValidSpreadsheetId(spreadsheetId)) {
+    throw new Error('Failed to obtain valid spreadsheetId from Google Sheets');
+  }
   const actualTitle = created?.properties?.title || title;
 
   // Write initial header rows
@@ -277,20 +285,20 @@ export async function pushBackupToSheet(spreadsheetId, records, flattenedOptions
     RECORD_HEADERS,
     ...records.map((rec) => [
       rec.id ?? '',
-      rec.record_date || '',
-      rec.truck_number || '',
-      rec.quarry_name || '',
-      rec.stone_size || '',
-      rec.kyin || '',
-      rec.kiln_number || '',
-      rec.remark || '',
-      rec.created_at || '',
+      rec.record_date ?? '',
+      rec.truck_number ?? '',
+      rec.quarry_name ?? '',
+      rec.stone_size ?? '',
+      rec.kyin ?? '',
+      rec.kiln_number ?? '',
+      rec.remark ?? '',
+      rec.created_at ?? '',
     ]),
   ];
 
   const optionRows = [
     OPTION_HEADERS,
-    ...flattenedOptions.map((opt) => [opt.id ?? '', opt.category || '', opt.value || '']),
+    ...flattenedOptions.map((opt) => [opt.id ?? '', opt.category ?? '', opt.value ?? '']),
   ];
 
   await sheetsFetch(`/${encodedId}/values:batchUpdate`, {
@@ -311,7 +319,10 @@ export async function pushBackupToSheet(spreadsheetId, records, flattenedOptions
   };
 }
 
-function rowsToObjects(rows) {
+const ALLOWED_RECORD_HEADERS = new Set(RECORD_HEADERS);
+const ALLOWED_OPTION_HEADERS = new Set(OPTION_HEADERS);
+
+function rowsToObjects(rows, allowedHeaders) {
   if (!Array.isArray(rows) || rows.length < 2) return [];
   const headers = rows[0].map((h) => String(h ?? '').trim());
   const objects = [];
@@ -321,9 +332,9 @@ function rowsToObjects(rows) {
     if (!Array.isArray(row) || row.every((cell) => String(cell ?? '').trim() === '')) {
       continue;
     }
-    const obj = {};
+    const obj = Object.create(null);
     headers.forEach((header, idx) => {
-      if (header) {
+      if (header && allowedHeaders.has(header)) {
         obj[header] = row[idx] !== undefined && row[idx] !== null ? row[idx] : '';
       }
     });
@@ -370,8 +381,8 @@ export async function pullBackupFromSheet(spreadsheetId) {
 
   return {
     title: meta.title,
-    records: rowsToObjects(recordRows),
-    dropdownOptions: rowsToObjects(optionRows),
+    records: rowsToObjects(recordRows, ALLOWED_RECORD_HEADERS),
+    dropdownOptions: rowsToObjects(optionRows, ALLOWED_OPTION_HEADERS),
     missingTabs: false,
   };
 }

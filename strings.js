@@ -106,7 +106,6 @@ export const STRINGS = {
   gsheetsDesc: 'Google အကောင့်ဖြင့် ချိတ်ဆက်ပြီး မှတ်တမ်းများနှင့် Dropdown စာရင်းများကို Google Sheets တွင် သိမ်းဆည်း/ပြန်လည်ရယူနိုင်ပါသည်။',
   gsheetsSignOutBtn: 'ချိတ်ဆက်မှု ဖြုတ်မည်',
   gsheetsLinkedLabel: 'ချိတ်ဆက်ထားသော Sheet:',
-  gsheetsOpenBtn: 'Google Sheet ဖွင့်ကြည့်မည်',
   gsheetsUnlinkBtn: 'Sheet ဖြုတ်မည်',
   gsheetsLinkPlaceholder: 'Google Sheets URL သို့မဟုတ် Spreadsheet ID ထည့်ပါ',
   gsheetsLinkBtn: 'ချိတ်ဆက်မည်',
