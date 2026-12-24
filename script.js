@@ -1,4 +1,18 @@
 import { STRINGS } from './strings.js';
+import {
+  GoogleAuthExpiredError,
+  clearCachedAccessToken,
+  createBackupSpreadsheet,
+  extractSpreadsheetId,
+  fetchSpreadsheetMeta,
+  googleSignIn,
+  googleSignOut,
+  initGoogleAuth,
+  loadLinkedSheetMeta,
+  pullBackupFromSheet,
+  pushBackupToSheet,
+  saveLinkedSheetMeta,
+} from './googleSheetsSync.js';
 
 const SUPABASE_URL = 'https://dpieotagixxxxsdwwxud.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_hkLzRA2IBEpTKNNACgU9Zw_lx5i7MPp';
@@ -96,6 +110,12 @@ const state = {
   currentPage: 1,
   pageSize: 50,
   pendingConfirmAction: null,
+  gsheets: {
+    user: null,
+    signedIn: false,
+    busy: false,
+    linkedMeta: loadLinkedSheetMeta(),
+  },
 };
 
 // DOM References
@@ -150,6 +170,25 @@ const els = {
   restoreBackupBtn: document.getElementById('restore-backup-btn'),
   restoreBackupLabel: document.getElementById('restore-backup-label'),
   restoreFileInput: document.getElementById('restore-file-input'),
+  gsheetsAccountBar: document.getElementById('gsheets-account-bar'),
+  gsheetsUserEmail: document.getElementById('gsheets-user-email'),
+  gsheetsSignOutBtn: document.getElementById('gsheets-signout-btn'),
+  gsheetsSignedOut: document.getElementById('gsheets-signed-out'),
+  gsheetsSignInBtn: document.getElementById('gsheets-signin-btn'),
+  gsheetsSignedIn: document.getElementById('gsheets-signed-in'),
+  gsheetsSetupRow: document.getElementById('gsheets-setup-row'),
+  gsheetsUrlInput: document.getElementById('gsheets-url-input'),
+  gsheetsLinkBtn: document.getElementById('gsheets-link-btn'),
+  gsheetsCreateBtn: document.getElementById('gsheets-create-btn'),
+  gsheetsLinkedPanel: document.getElementById('gsheets-linked-panel'),
+  gsheetsOpenLink: document.getElementById('gsheets-open-link'),
+  gsheetsUnlinkBtn: document.getElementById('gsheets-unlink-btn'),
+  gsheetsLastSync: document.getElementById('gsheets-last-sync'),
+  gsheetsBackupBtn: document.getElementById('gsheets-backup-btn'),
+  gsheetsBackupLabel: document.getElementById('gsheets-backup-label'),
+  gsheetsRestoreBtn: document.getElementById('gsheets-restore-btn'),
+  gsheetsRestoreLabel: document.getElementById('gsheets-restore-label'),
+  gsheetsError: document.getElementById('gsheets-error'),
   editModal: document.getElementById('edit-modal'),
   editModalClose: document.getElementById('edit-modal-close'),
   editCancelBtn: document.getElementById('edit-cancel-btn'),
@@ -1206,9 +1245,14 @@ async function deleteDropdownOption(category, id) {
 }
 
 // Confirmation Modal Helpers
-function openConfirmModal(title, message, onConfirm) {
+function openConfirmModal(title, message, onConfirm, options = {}) {
   els.confirmModalTitle.textContent = title;
   els.confirmModalMessage.textContent = message;
+  const confirmLabel = options.confirmText || STRINGS.confirmDeleteBtn;
+  const variant = options.confirmVariant || 'danger';
+  els.confirmDeleteBtn.textContent = confirmLabel;
+  els.confirmDeleteBtn.classList.toggle('btn-danger', variant === 'danger');
+  els.confirmDeleteBtn.classList.toggle('btn-primary', variant === 'primary');
   state.pendingConfirmAction = onConfirm;
   els.confirmModal.hidden = false;
   els.confirmDeleteBtn.focus();
@@ -1217,6 +1261,9 @@ function openConfirmModal(title, message, onConfirm) {
 function closeConfirmModal() {
   els.confirmModal.hidden = true;
   state.pendingConfirmAction = null;
+  els.confirmDeleteBtn.textContent = STRINGS.confirmDeleteBtn;
+  els.confirmDeleteBtn.classList.add('btn-danger');
+  els.confirmDeleteBtn.classList.remove('btn-primary');
 }
 
 // Print / Save as PDF
@@ -1272,7 +1319,7 @@ function buildRecordSignature(rec) {
   ].join('||');
 }
 
-function handleDownloadFullBackup() {
+function getFlattenedOptions() {
   const flattenedOptions = [];
   CATEGORIES.forEach((cat) => {
     (state.options[cat] || []).forEach((opt) => {
@@ -1283,6 +1330,11 @@ function handleDownloadFullBackup() {
       });
     });
   });
+  return flattenedOptions;
+}
+
+function handleDownloadFullBackup() {
+  const flattenedOptions = getFlattenedOptions();
 
   const backupPayload = {
     app: 'stone-mine-record',
@@ -1372,6 +1424,134 @@ function normalizeImportedRecords(parsed) {
     );
 }
 
+async function importBackupData(importedRecords, importedOptions) {
+  // 1. Deduplicate dropdown options
+  const existingOptKeys = new Set();
+  CATEGORIES.forEach((cat) => {
+    (state.options[cat] || []).forEach((opt) => {
+      existingOptKeys.add(`${cat}::${String(opt.value || '').trim().toLowerCase()}`);
+    });
+  });
+
+  const newOptionsToInsert = [];
+  (importedOptions || []).forEach((opt) => {
+    const key = `${opt.category}::${opt.value.toLowerCase()}`;
+    if (!existingOptKeys.has(key)) {
+      existingOptKeys.add(key);
+      newOptionsToInsert.push({ category: opt.category, value: opt.value });
+    }
+  });
+
+  // 2. Deduplicate records (Pass 1: skip existing IDs; Pass 2: skip existing signature occurrences)
+  const existingIds = new Set(
+    state.records
+      .map((r) => r.id)
+      .filter((id) => id !== undefined && id !== null && String(id) !== '')
+      .map((id) => String(id))
+  );
+  const remainingSigCounts = new Map();
+  state.records.forEach((rec) => {
+    const sig = buildRecordSignature(rec);
+    remainingSigCounts.set(sig, (remainingSigCounts.get(sig) || 0) + 1);
+  });
+
+  const newRecordsToInsert = [];
+  let skippedRecordsCount = 0;
+  const candidatesAfterIdCheck = [];
+
+  (importedRecords || []).forEach((rec) => {
+    const hasExistingId =
+      rec.id !== undefined && rec.id !== null && String(rec.id) !== '' && existingIds.has(String(rec.id));
+    if (hasExistingId) {
+      skippedRecordsCount += 1;
+      const sig = buildRecordSignature(rec);
+      const cur = remainingSigCounts.get(sig) || 0;
+      if (cur > 0) remainingSigCounts.set(sig, cur - 1);
+      return;
+    }
+    candidatesAfterIdCheck.push(rec);
+  });
+
+  candidatesAfterIdCheck.forEach((rec) => {
+    const sig = buildRecordSignature(rec);
+    const cur = remainingSigCounts.get(sig) || 0;
+    if (cur > 0) {
+      remainingSigCounts.set(sig, cur - 1);
+      skippedRecordsCount += 1;
+      return;
+    }
+
+    newRecordsToInsert.push({
+      record_date: rec.record_date,
+      truck_number: rec.truck_number,
+      quarry_name: rec.quarry_name,
+      stone_size: rec.stone_size,
+      kyin: rec.kyin,
+      kiln_number: rec.kiln_number,
+      remark: rec.remark,
+    });
+  });
+
+  let addedRecordsCount = 0;
+  let addedOptionsCount = 0;
+
+  if (state.useLocalFallback) {
+    newOptionsToInsert.forEach((opt) => {
+      const created = { id: nextLocalOptionId(), value: opt.value };
+      state.options[opt.category].push(created);
+      addedOptionsCount += 1;
+    });
+
+    newRecordsToInsert.forEach((rec) => {
+      const created = {
+        id: nextLocalRecordId(),
+        ...rec,
+        created_at: new Date().toISOString(),
+      };
+      state.records.push(created);
+      addedRecordsCount += 1;
+    });
+  } else {
+    const CHUNK_SIZE = 100;
+
+    for (let i = 0; i < newOptionsToInsert.length; i += CHUNK_SIZE) {
+      const chunk = newOptionsToInsert.slice(i, i + CHUNK_SIZE);
+      const inserted = await supabaseRequest(state.dropdownTableName, {
+        method: 'POST',
+        headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+        body: JSON.stringify(chunk),
+      });
+      const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+      rows.forEach((row) => {
+        if (CATEGORIES.includes(row.category)) {
+          state.options[row.category].push({ id: row.id, value: row.value });
+          addedOptionsCount += 1;
+        }
+      });
+    }
+
+    for (let i = 0; i < newRecordsToInsert.length; i += CHUNK_SIZE) {
+      const chunk = newRecordsToInsert.slice(i, i + CHUNK_SIZE);
+      const inserted = await supabaseRequest('stone_records', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(chunk),
+      });
+      const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
+      rows.forEach((row) => {
+        state.records.push(row);
+        addedRecordsCount += 1;
+      });
+    }
+  }
+
+  sortRecordsInPlace();
+  saveToLocalStorage();
+  renderAll();
+
+  return { addedRecordsCount, addedOptionsCount, skippedRecordsCount };
+}
+
 async function handleRestoreBackupFile(file) {
   if (!file) return;
 
@@ -1397,130 +1577,10 @@ async function handleRestoreBackupFile(file) {
   if (els.restoreBackupLabel) els.restoreBackupLabel.textContent = STRINGS.backupRestoringBtn;
 
   try {
-    // 1. Deduplicate dropdown options
-    const existingOptKeys = new Set();
-    CATEGORIES.forEach((cat) => {
-      (state.options[cat] || []).forEach((opt) => {
-        existingOptKeys.add(`${cat}::${String(opt.value || '').trim().toLowerCase()}`);
-      });
-    });
-
-    const newOptionsToInsert = [];
-    importedOptions.forEach((opt) => {
-      const key = `${opt.category}::${opt.value.toLowerCase()}`;
-      if (!existingOptKeys.has(key)) {
-        existingOptKeys.add(key);
-        newOptionsToInsert.push({ category: opt.category, value: opt.value });
-      }
-    });
-
-    // 2. Deduplicate records (Pass 1: skip existing IDs; Pass 2: skip existing signature occurrences)
-    const existingIds = new Set(
-      state.records.map((r) => r.id).filter((id) => id !== undefined && id !== null && String(id) !== '')
+    const { addedRecordsCount, addedOptionsCount, skippedRecordsCount } = await importBackupData(
+      importedRecords,
+      importedOptions
     );
-    const remainingSigCounts = new Map();
-    state.records.forEach((rec) => {
-      const sig = buildRecordSignature(rec);
-      remainingSigCounts.set(sig, (remainingSigCounts.get(sig) || 0) + 1);
-    });
-
-    const newRecordsToInsert = [];
-    let skippedRecordsCount = 0;
-    const candidatesAfterIdCheck = [];
-
-    (importedRecords || []).forEach((rec) => {
-      const hasExistingId =
-        rec.id !== undefined && rec.id !== null && String(rec.id) !== '' && existingIds.has(rec.id);
-      if (hasExistingId) {
-        skippedRecordsCount += 1;
-        const sig = buildRecordSignature(rec);
-        const cur = remainingSigCounts.get(sig) || 0;
-        if (cur > 0) remainingSigCounts.set(sig, cur - 1);
-        return;
-      }
-      candidatesAfterIdCheck.push(rec);
-    });
-
-    candidatesAfterIdCheck.forEach((rec) => {
-      const sig = buildRecordSignature(rec);
-      const cur = remainingSigCounts.get(sig) || 0;
-      if (cur > 0) {
-        remainingSigCounts.set(sig, cur - 1);
-        skippedRecordsCount += 1;
-        return;
-      }
-
-      newRecordsToInsert.push({
-        record_date: rec.record_date,
-        truck_number: rec.truck_number,
-        quarry_name: rec.quarry_name,
-        stone_size: rec.stone_size,
-        kyin: rec.kyin,
-        kiln_number: rec.kiln_number,
-        remark: rec.remark,
-      });
-    });
-
-    let addedRecordsCount = 0;
-    let addedOptionsCount = 0;
-
-    if (state.useLocalFallback) {
-      newOptionsToInsert.forEach((opt) => {
-        const created = { id: nextLocalOptionId(), value: opt.value };
-        state.options[opt.category].push(created);
-        addedOptionsCount += 1;
-      });
-
-      newRecordsToInsert.forEach((rec) => {
-        const created = {
-          id: nextLocalRecordId(),
-          ...rec,
-          created_at: new Date().toISOString(),
-        };
-        state.records.push(created);
-        addedRecordsCount += 1;
-      });
-
-      sortRecordsInPlace();
-      saveToLocalStorage();
-      renderAll();
-    } else {
-      const CHUNK_SIZE = 100;
-
-      for (let i = 0; i < newOptionsToInsert.length; i += CHUNK_SIZE) {
-        const chunk = newOptionsToInsert.slice(i, i + CHUNK_SIZE);
-        const inserted = await supabaseRequest(state.dropdownTableName, {
-          method: 'POST',
-          headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
-          body: JSON.stringify(chunk),
-        });
-        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
-        rows.forEach((row) => {
-          if (CATEGORIES.includes(row.category)) {
-            state.options[row.category].push({ id: row.id, value: row.value });
-            addedOptionsCount += 1;
-          }
-        });
-      }
-
-      for (let i = 0; i < newRecordsToInsert.length; i += CHUNK_SIZE) {
-        const chunk = newRecordsToInsert.slice(i, i + CHUNK_SIZE);
-        const inserted = await supabaseRequest('stone_records', {
-          method: 'POST',
-          headers: { Prefer: 'return=representation' },
-          body: JSON.stringify(chunk),
-        });
-        const rows = Array.isArray(inserted) ? inserted : inserted ? [inserted] : [];
-        rows.forEach((row) => {
-          state.records.push(row);
-          addedRecordsCount += 1;
-        });
-      }
-
-      sortRecordsInPlace();
-      saveToLocalStorage();
-      renderAll();
-    }
 
     showToast(
       `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`,
@@ -1533,6 +1593,303 @@ async function handleRestoreBackupFile(file) {
     if (els.restoreBackupBtn) els.restoreBackupBtn.disabled = false;
     if (els.downloadBackupBtn) els.downloadBackupBtn.disabled = false;
     if (els.restoreBackupLabel) els.restoreBackupLabel.textContent = STRINGS.backupRestoreBtn;
+  }
+}
+
+// Google Sheets Backup & Sync Handlers
+function setGoogleSheetsError(msg = '') {
+  if (!els.gsheetsError) return;
+  if (msg) {
+    els.gsheetsError.textContent = msg;
+    els.gsheetsError.hidden = false;
+  } else {
+    els.gsheetsError.textContent = '';
+    els.gsheetsError.hidden = true;
+  }
+}
+
+function setGoogleSheetsBusy(isBusy) {
+  state.gsheets.busy = isBusy;
+  [
+    els.gsheetsSignInBtn,
+    els.gsheetsSignOutBtn,
+    els.gsheetsLinkBtn,
+    els.gsheetsCreateBtn,
+    els.gsheetsUnlinkBtn,
+    els.gsheetsBackupBtn,
+    els.gsheetsRestoreBtn,
+  ].forEach((btn) => {
+    if (btn) btn.disabled = isBusy;
+  });
+}
+
+function formatSyncTimestamp(isoStr) {
+  if (!isoStr) return '';
+  const date = new Date(isoStr);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function renderGoogleSheetsState() {
+  const { signedIn, user, linkedMeta } = state.gsheets;
+
+  if (els.gsheetsSignedOut) els.gsheetsSignedOut.hidden = signedIn;
+  if (els.gsheetsSignedIn) els.gsheetsSignedIn.hidden = !signedIn;
+  if (els.gsheetsAccountBar) els.gsheetsAccountBar.hidden = !signedIn;
+
+  if (signedIn && els.gsheetsUserEmail) {
+    els.gsheetsUserEmail.textContent = user?.email || user?.displayName || '';
+  }
+
+  const hasSheet = Boolean(linkedMeta && linkedMeta.spreadsheetId);
+  if (els.gsheetsSetupRow) els.gsheetsSetupRow.hidden = hasSheet;
+  if (els.gsheetsLinkedPanel) els.gsheetsLinkedPanel.hidden = !hasSheet;
+
+  if (hasSheet) {
+    if (els.gsheetsOpenLink) {
+      els.gsheetsOpenLink.href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+        linkedMeta.spreadsheetId
+      )}/edit`;
+      els.gsheetsOpenLink.textContent = linkedMeta.spreadsheetTitle || linkedMeta.spreadsheetId;
+    }
+    if (els.gsheetsLastSync) {
+      const formatted = formatSyncTimestamp(linkedMeta.lastSyncAt);
+      if (formatted) {
+        els.gsheetsLastSync.textContent = `${STRINGS.gsheetsLastSyncPrefix} ${formatted}`;
+        els.gsheetsLastSync.hidden = false;
+      } else {
+        els.gsheetsLastSync.hidden = true;
+      }
+    }
+  }
+}
+
+function handleGoogleSheetsAuthError(err) {
+  if (err instanceof GoogleAuthExpiredError || err?.status === 401) {
+    clearCachedAccessToken();
+    state.gsheets.signedIn = false;
+    renderGoogleSheetsState();
+    setGoogleSheetsError(STRINGS.messages.gsheetsSessionExpired);
+    showToast(STRINGS.messages.gsheetsSessionExpired, 'error');
+    return true;
+  }
+  return false;
+}
+
+async function handleGoogleSignInClick() {
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  try {
+    const res = await googleSignIn();
+    state.gsheets.user = res.user;
+    state.gsheets.signedIn = true;
+    renderGoogleSheetsState();
+  } catch (err) {
+    console.error('Google Sign-In failed:', err);
+    setGoogleSheetsError(STRINGS.messages.gsheetsAuthFailed);
+    showToast(STRINGS.messages.gsheetsAuthFailed, 'error');
+  } finally {
+    setGoogleSheetsBusy(false);
+  }
+}
+
+async function handleGoogleSignOutClick() {
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  try {
+    await googleSignOut();
+  } catch (err) {
+    console.error('Google Sign-Out failed:', err);
+  } finally {
+    state.gsheets.user = null;
+    state.gsheets.signedIn = false;
+    setGoogleSheetsBusy(false);
+    renderGoogleSheetsState();
+  }
+}
+
+async function handleLinkGoogleSheet() {
+  setGoogleSheetsError('');
+  const spreadsheetId = extractSpreadsheetId(els.gsheetsUrlInput?.value || '');
+  if (!spreadsheetId) {
+    setGoogleSheetsError(STRINGS.messages.gsheetsInvalidUrl);
+    showToast(STRINGS.messages.gsheetsInvalidUrl, 'error');
+    return;
+  }
+
+  setGoogleSheetsBusy(true);
+  try {
+    const meta = await fetchSpreadsheetMeta(spreadsheetId);
+    const linkedMeta = {
+      spreadsheetId: meta.spreadsheetId,
+      spreadsheetTitle: meta.title,
+      lastSyncAt: '',
+    };
+    state.gsheets.linkedMeta = linkedMeta;
+    saveLinkedSheetMeta(linkedMeta);
+    if (els.gsheetsUrlInput) els.gsheetsUrlInput.value = '';
+    renderGoogleSheetsState();
+    showToast(STRINGS.messages.gsheetsLinkedSuccess, 'success');
+  } catch (err) {
+    console.error('Link Google Sheet failed:', err);
+    if (!handleGoogleSheetsAuthError(err)) {
+      setGoogleSheetsError(STRINGS.messages.gsheetsApiError);
+      showToast(STRINGS.messages.gsheetsApiError, 'error');
+    }
+  } finally {
+    setGoogleSheetsBusy(false);
+  }
+}
+
+async function handleCreateGoogleSheet() {
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  try {
+    const created = await createBackupSpreadsheet('ကျောက်စာရင်း Backup');
+    const linkedMeta = {
+      spreadsheetId: created.spreadsheetId,
+      spreadsheetTitle: created.title,
+      lastSyncAt: '',
+    };
+    state.gsheets.linkedMeta = linkedMeta;
+    saveLinkedSheetMeta(linkedMeta);
+    renderGoogleSheetsState();
+    showToast(STRINGS.messages.gsheetsCreatedSuccess, 'success');
+  } catch (err) {
+    console.error('Create Google Sheet failed:', err);
+    if (!handleGoogleSheetsAuthError(err)) {
+      setGoogleSheetsError(STRINGS.messages.gsheetsApiError);
+      showToast(STRINGS.messages.gsheetsApiError, 'error');
+    }
+  } finally {
+    setGoogleSheetsBusy(false);
+  }
+}
+
+function handleUnlinkGoogleSheet() {
+  state.gsheets.linkedMeta = null;
+  saveLinkedSheetMeta(null);
+  setGoogleSheetsError('');
+  renderGoogleSheetsState();
+}
+
+function handleBackupToGoogleSheetsRequest() {
+  const meta = state.gsheets.linkedMeta;
+  if (!meta?.spreadsheetId) return;
+  const flattenedOptions = getFlattenedOptions();
+  const sheetName = meta.spreadsheetTitle || meta.spreadsheetId;
+
+  openConfirmModal(
+    STRINGS.gsheetsBackupConfirmTitle,
+    `"${sheetName}" Google Sheet ထဲရှိ Records နှင့် DropdownOptions ဒေတာများကို လက်ရှိ မှတ်တမ်း ${state.records.length} ခုနှင့် Dropdown ${flattenedOptions.length} ခုဖြင့် အစားထိုး သိမ်းဆည်းမည်။ ဆက်လုပ်မည်လား?`,
+    executeBackupToGoogleSheets,
+    { confirmText: STRINGS.gsheetsBackupConfirmBtn, confirmVariant: 'primary' }
+  );
+}
+
+async function executeBackupToGoogleSheets() {
+  const meta = state.gsheets.linkedMeta;
+  if (!meta?.spreadsheetId) return;
+
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  if (els.gsheetsBackupLabel) els.gsheetsBackupLabel.textContent = STRINGS.gsheetsSyncingBtn;
+
+  try {
+    const result = await pushBackupToSheet(meta.spreadsheetId, state.records, getFlattenedOptions());
+    const updatedMeta = {
+      spreadsheetId: result.spreadsheetId,
+      spreadsheetTitle: result.title,
+      lastSyncAt: result.syncedAt,
+    };
+    state.gsheets.linkedMeta = updatedMeta;
+    saveLinkedSheetMeta(updatedMeta);
+    renderGoogleSheetsState();
+    showToast(STRINGS.messages.gsheetsBackupSuccess, 'success');
+  } catch (err) {
+    console.error('Google Sheets backup failed:', err);
+    if (!handleGoogleSheetsAuthError(err)) {
+      setGoogleSheetsError(STRINGS.messages.gsheetsApiError);
+      showToast(STRINGS.messages.gsheetsApiError, 'error');
+    }
+  } finally {
+    setGoogleSheetsBusy(false);
+    if (els.gsheetsBackupLabel) els.gsheetsBackupLabel.textContent = STRINGS.gsheetsBackupBtn;
+  }
+}
+
+async function handleRestoreFromGoogleSheetsRequest() {
+  const meta = state.gsheets.linkedMeta;
+  if (!meta?.spreadsheetId) return;
+
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  if (els.gsheetsRestoreLabel) els.gsheetsRestoreLabel.textContent = STRINGS.gsheetsSyncingBtn;
+
+  try {
+    const pulled = await pullBackupFromSheet(meta.spreadsheetId);
+    if (pulled.missingTabs) {
+      setGoogleSheetsError(STRINGS.messages.gsheetsNoTabsFound);
+      showToast(STRINGS.messages.gsheetsNoTabsFound, 'error');
+      return;
+    }
+
+    const importedRecords = normalizeImportedRecords({ records: pulled.records }) || [];
+    const importedOptions = normalizeImportedOptions({ dropdown_options: pulled.dropdownOptions });
+
+    openConfirmModal(
+      STRINGS.gsheetsRestoreConfirmTitle,
+      `"${pulled.title}" Google Sheet မှ မှတ်တမ်း ${importedRecords.length} ခုနှင့် Dropdown ${importedOptions.length} ခုကို စစ်ဆေးတွေ့ရှိပါသည်။ ရှိပြီးသားတူညီသည်များကို ကျော်ပြီး ထည့်သွင်းမည်။ ဆက်လုပ်မည်လား?`,
+      () => executeRestoreFromGoogleSheets(importedRecords, importedOptions, pulled.title),
+      { confirmText: STRINGS.gsheetsRestoreConfirmBtn, confirmVariant: 'primary' }
+    );
+  } catch (err) {
+    console.error('Google Sheets restore preview failed:', err);
+    if (!handleGoogleSheetsAuthError(err)) {
+      setGoogleSheetsError(STRINGS.messages.gsheetsApiError);
+      showToast(STRINGS.messages.gsheetsApiError, 'error');
+    }
+  } finally {
+    setGoogleSheetsBusy(false);
+    if (els.gsheetsRestoreLabel) els.gsheetsRestoreLabel.textContent = STRINGS.gsheetsRestoreBtn;
+  }
+}
+
+async function executeRestoreFromGoogleSheets(importedRecords, importedOptions, title) {
+  setGoogleSheetsError('');
+  setGoogleSheetsBusy(true);
+  if (els.gsheetsRestoreLabel) els.gsheetsRestoreLabel.textContent = STRINGS.gsheetsSyncingBtn;
+
+  try {
+    const { addedRecordsCount, addedOptionsCount, skippedRecordsCount } = await importBackupData(
+      importedRecords,
+      importedOptions
+    );
+    const updatedMeta = {
+      ...(state.gsheets.linkedMeta || {}),
+      spreadsheetTitle: title || state.gsheets.linkedMeta?.spreadsheetTitle || '',
+      lastSyncAt: new Date().toISOString(),
+    };
+    state.gsheets.linkedMeta = updatedMeta;
+    saveLinkedSheetMeta(updatedMeta);
+    renderGoogleSheetsState();
+
+    showToast(
+      `Restore ပြီးပါပြီ — မှတ်တမ်း ${addedRecordsCount} ခု၊ Dropdown ${addedOptionsCount} ခု ထည့်သွင်းပြီး (${skippedRecordsCount} ခု ကျော်လိုက်သည်)`,
+      'success'
+    );
+  } catch (err) {
+    console.error('Google Sheets restore failed:', err);
+    showToast(STRINGS.messages.backupRestoreError, 'error');
+  } finally {
+    setGoogleSheetsBusy(false);
+    if (els.gsheetsRestoreLabel) els.gsheetsRestoreLabel.textContent = STRINGS.gsheetsRestoreBtn;
   }
 }
 
@@ -1763,6 +2120,37 @@ function bindEvents() {
     });
   }
 
+  // Google Sheets Backup & Sync events
+  if (els.gsheetsSignInBtn) {
+    els.gsheetsSignInBtn.addEventListener('click', handleGoogleSignInClick);
+  }
+  if (els.gsheetsSignOutBtn) {
+    els.gsheetsSignOutBtn.addEventListener('click', handleGoogleSignOutClick);
+  }
+  if (els.gsheetsLinkBtn) {
+    els.gsheetsLinkBtn.addEventListener('click', handleLinkGoogleSheet);
+  }
+  if (els.gsheetsUrlInput) {
+    els.gsheetsUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleLinkGoogleSheet();
+      }
+    });
+  }
+  if (els.gsheetsCreateBtn) {
+    els.gsheetsCreateBtn.addEventListener('click', handleCreateGoogleSheet);
+  }
+  if (els.gsheetsUnlinkBtn) {
+    els.gsheetsUnlinkBtn.addEventListener('click', handleUnlinkGoogleSheet);
+  }
+  if (els.gsheetsBackupBtn) {
+    els.gsheetsBackupBtn.addEventListener('click', handleBackupToGoogleSheetsRequest);
+  }
+  if (els.gsheetsRestoreBtn) {
+    els.gsheetsRestoreBtn.addEventListener('click', handleRestoreFromGoogleSheetsRequest);
+  }
+
   // Edit modal events
   els.editForm.addEventListener('submit', handleEditRecordSubmit);
   els.editModalClose.addEventListener('click', closeEditModal);
@@ -1819,6 +2207,19 @@ function init() {
   applyStrings();
   els.recDate.value = getTodayIsoDate();
   bindEvents();
+  initGoogleAuth(
+    (user) => {
+      state.gsheets.user = user;
+      state.gsheets.signedIn = true;
+      renderGoogleSheetsState();
+    },
+    (user) => {
+      state.gsheets.user = user || null;
+      state.gsheets.signedIn = false;
+      renderGoogleSheetsState();
+    }
+  );
+  renderGoogleSheetsState();
   loadAllData();
 }
 
