@@ -7,6 +7,8 @@ export const STRINGS = {
   shortcutBottomAddRecord: 'မှတ်တမ်းအသစ်ထည့်ရန်',
   shortcutBottomRecordsTable: 'မှတ်တမ်းဇယား',
   reloadPageBtn: 'ပြန်လည်စတင်မည်',
+  reloadProgressTitle: 'ဒေတာများ ပြန်လည်ရယူနေပါသည်...',
+  reloadProgressDone: 'ပြီးစီးပါပြီ',
   connectionConnecting: 'အင်တာနက်ချိတ်ဆက်နေသည် (ချိတ်မရလျှင် VPN သုံးပါ)',
   connectionConnected: 'အင်တာနက်ချိတ်ဆက်ပြီးပြီ',
   printPdfBtn: 'PDF ထုတ်မည် / Print',

@@ -181,6 +181,12 @@ const els = {
   nextPageBtn: document.getElementById('next-page-btn'),
   pageIndicator: document.getElementById('page-indicator'),
   filterPopover: document.getElementById('filter-dropdown-popover'),
+  reloadOverlay: document.getElementById('reload-overlay'),
+  reloadRingProgress: document.getElementById('reload-ring-progress'),
+  reloadPercentText: document.getElementById('reload-percent-text'),
+  reloadOverlayTitle: document.getElementById('reload-overlay-title'),
+  reloadProgressbar: document.getElementById('reload-progressbar'),
+  reloadBarFill: document.getElementById('reload-bar-fill'),
   toastContainer: document.getElementById('toast-container'),
 };
 
@@ -276,7 +282,9 @@ async function supabaseRequest(path, options = {}) {
     let errorInfo = { status: response.status, message: response.statusText };
     try {
       const parsed = await response.json();
-      errorInfo = { status: response.status, ...parsed };
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        errorInfo = { ...parsed, status: response.status };
+      }
     } catch {
       // Ignore non-JSON error body
     }
@@ -296,10 +304,19 @@ function loadFromLocalStorage() {
   try {
     const rawRecords = localStorage.getItem(LOCAL_RECORDS_KEY);
     const rawOptions = localStorage.getItem(LOCAL_OPTIONS_KEY);
-    state.records = rawRecords ? JSON.parse(rawRecords) : [];
+    const parsedRecords = rawRecords ? JSON.parse(rawRecords) : [];
     const parsedOptions = rawOptions ? JSON.parse(rawOptions) : {};
+
+    state.records = Array.isArray(parsedRecords)
+      ? parsedRecords.filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+      : [];
+
+    const safeOptions = parsedOptions && typeof parsedOptions === 'object' && !Array.isArray(parsedOptions) ? parsedOptions : {};
     CATEGORIES.forEach((cat) => {
-      state.options[cat] = Array.isArray(parsedOptions[cat]) ? parsedOptions[cat] : [];
+      const list = Object.prototype.hasOwnProperty.call(safeOptions, cat) ? safeOptions[cat] : [];
+      state.options[cat] = Array.isArray(list)
+        ? list.filter((item) => item && typeof item === 'object' && typeof item.value === 'string')
+        : [];
     });
   } catch {
     state.records = [];
@@ -376,16 +393,35 @@ function setConnectionStatus(status) {
 }
 
 // Initial Data Load
-async function loadAllData() {
+async function loadAllData(onProgress = null) {
   const requestId = ++state.loadRequestSeq;
   state.loading = true;
   setConnectionStatus('connecting');
   renderTable();
 
+  const reportProgress = (pct) => {
+    if (requestId === state.loadRequestSeq && typeof onProgress === 'function') {
+      onProgress(pct);
+    }
+  };
+
   try {
+    let completedTasks = 0;
+    const markTaskDone = () => {
+      completedTasks += 1;
+      reportProgress(completedTasks === 1 ? 55 : 85);
+    };
+
+    reportProgress(20);
     const [recordsData, optionsData] = await Promise.all([
-      fetchAllSupabaseRows('stone_records?select=*&order=record_date.desc,id.desc'),
-      fetchDropdownOptionsWithFallback(),
+      fetchAllSupabaseRows('stone_records?select=*&order=record_date.desc,id.desc').then((res) => {
+        markTaskDone();
+        return res;
+      }),
+      fetchDropdownOptionsWithFallback().then((res) => {
+        markTaskDone();
+        return res;
+      }),
     ]);
 
     if (requestId !== state.loadRequestSeq) return;
@@ -408,6 +444,7 @@ async function loadAllData() {
     }
 
     saveToLocalStorage();
+    reportProgress(95);
   } catch (err) {
     if (requestId !== state.loadRequestSeq) return;
     console.warn('Supabase sync unavailable, switching to local fallback mode:', err);
@@ -417,11 +454,109 @@ async function loadAllData() {
     els.supabaseNotice.hidden = !isMissingTable;
     loadFromLocalStorage();
     sortRecordsInPlace();
+    reportProgress(95);
   } finally {
     if (requestId === state.loadRequestSeq) {
       state.loading = false;
       renderAll();
+      reportProgress(100);
     }
+  }
+}
+
+const RELOAD_RING_CIRCUMFERENCE = 2 * Math.PI * 37;
+let isReloadingWithProgress = false;
+
+function renderReloadProgress(pct) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const offset = RELOAD_RING_CIRCUMFERENCE * (1 - clamped / 100);
+  if (els.reloadRingProgress) {
+    els.reloadRingProgress.style.strokeDashoffset = String(offset);
+  }
+  if (els.reloadPercentText) {
+    els.reloadPercentText.textContent = `${clamped}%`;
+  }
+  if (els.reloadBarFill) {
+    els.reloadBarFill.style.width = `${clamped}%`;
+  }
+  if (els.reloadProgressbar) {
+    els.reloadProgressbar.setAttribute('aria-valuenow', String(clamped));
+  }
+}
+
+async function handleReloadWithProgress() {
+  if (isReloadingWithProgress) return;
+  if (!els.reloadOverlay) {
+    await loadAllData();
+    return;
+  }
+
+  isReloadingWithProgress = true;
+  if (els.reloadPageBtn) {
+    els.reloadPageBtn.disabled = true;
+    els.reloadPageBtn.classList.add('is-reloading');
+  }
+
+  els.reloadOverlay.classList.remove('is-closing', 'is-done');
+  if (els.reloadOverlayTitle) {
+    els.reloadOverlayTitle.textContent = STRINGS.reloadProgressTitle;
+  }
+  renderReloadProgress(0);
+  els.reloadOverlay.hidden = false;
+
+  let currentPct = 0;
+  let targetPct = 15;
+  let rafId = 0;
+  let resolveDone = null;
+  let finishedLoading = false;
+
+  const donePromise = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+
+  const stepAnimation = () => {
+    const diff = targetPct - currentPct;
+    if (diff > 0.25) {
+      currentPct += Math.max(0.6, diff * (finishedLoading ? 0.26 : 0.12));
+      if (currentPct > targetPct) currentPct = targetPct;
+      renderReloadProgress(currentPct);
+    } else if (finishedLoading && targetPct >= 100) {
+      currentPct = 100;
+      renderReloadProgress(100);
+      if (resolveDone) resolveDone();
+      return;
+    }
+    rafId = window.requestAnimationFrame(stepAnimation);
+  };
+
+  rafId = window.requestAnimationFrame(stepAnimation);
+
+  try {
+    await loadAllData((pct) => {
+      if (pct > targetPct) targetPct = pct;
+    });
+  } finally {
+    finishedLoading = true;
+    targetPct = 100;
+    await donePromise;
+    if (rafId) window.cancelAnimationFrame(rafId);
+
+    els.reloadOverlay.classList.add('is-done');
+    if (els.reloadOverlayTitle) {
+      els.reloadOverlayTitle.textContent = STRINGS.reloadProgressDone;
+    }
+
+    await new Promise((resolve) => window.setTimeout(resolve, 260));
+    els.reloadOverlay.classList.add('is-closing');
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+
+    els.reloadOverlay.hidden = true;
+    els.reloadOverlay.classList.remove('is-closing', 'is-done');
+    if (els.reloadPageBtn) {
+      els.reloadPageBtn.disabled = false;
+      els.reloadPageBtn.classList.remove('is-reloading');
+    }
+    isReloadingWithProgress = false;
   }
 }
 
@@ -1318,13 +1453,13 @@ function handlePrintPdf() {
 // Backup & Restore Helpers
 function buildRecordSignature(rec) {
   return [
-    String(rec.record_date || '').trim(),
-    String(rec.truck_number || '').trim(),
-    String(rec.quarry_name || '').trim(),
-    String(rec.stone_size || '').trim(),
-    String(rec.kyin || '').trim(),
-    String(rec.kiln_number || '').trim(),
-    String(rec.remark || '').trim(),
+    String(rec.record_date ?? '').trim(),
+    String(rec.truck_number ?? '').trim(),
+    String(rec.quarry_name ?? '').trim(),
+    String(rec.stone_size ?? '').trim(),
+    String(rec.kyin ?? '').trim(),
+    String(rec.kiln_number ?? '').trim(),
+    String(rec.remark ?? '').trim(),
   ].join('||');
 }
 
@@ -1346,14 +1481,14 @@ function handleDownloadFullBackup() {
     exported_at: new Date().toISOString(),
     records: state.records.map((rec) => ({
       id: rec.id,
-      record_date: rec.record_date || '',
-      truck_number: rec.truck_number || '',
-      quarry_name: rec.quarry_name || '',
-      stone_size: rec.stone_size || '',
-      kyin: rec.kyin || '',
-      kiln_number: rec.kiln_number || '',
-      remark: rec.remark || '',
-      created_at: rec.created_at || '',
+      record_date: rec.record_date ?? '',
+      truck_number: rec.truck_number ?? '',
+      quarry_name: rec.quarry_name ?? '',
+      stone_size: rec.stone_size ?? '',
+      kyin: rec.kyin ?? '',
+      kiln_number: rec.kiln_number ?? '',
+      remark: rec.remark ?? '',
+      created_at: rec.created_at ?? '',
     })),
     dropdown_options: flattenedOptions,
   };
@@ -1400,7 +1535,22 @@ function normalizeImportedOptions(parsed) {
   return list;
 }
 
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MAX_BACKUP_FILE_BYTES = 10 * 1024 * 1024;
+
+function isValidCalendarDate(dateStr) {
+  const match = ISO_DATE_PATTERN.exec(dateStr);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
 
 function normalizeImportedRecords(parsed) {
   const rawList = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.records) ? parsed.records : null;
@@ -1421,7 +1571,7 @@ function normalizeImportedRecords(parsed) {
     }))
     .filter(
       (rec) =>
-        ISO_DATE_PATTERN.test(rec.record_date) &&
+        isValidCalendarDate(rec.record_date) &&
         rec.truck_number &&
         rec.quarry_name &&
         rec.stone_size &&
@@ -1432,6 +1582,10 @@ function normalizeImportedRecords(parsed) {
 
 async function handleRestoreBackupFile(file) {
   if (!file) return;
+  if (file.size > MAX_BACKUP_FILE_BYTES) {
+    showToast(STRINGS.messages.backupInvalidFile, 'error');
+    return;
+  }
 
   let parsed;
   try {
@@ -1671,7 +1825,7 @@ function bindEvents() {
       const btn = e.target.closest('.option-delete-btn');
       if (!btn) return;
       const { category, id, value } = btn.dataset;
-      if (!category || !id) return;
+      if (!category || !id || !CATEGORIES.includes(category)) return;
       openConfirmModal(
         STRINGS.deleteOptionTitle,
         `${STRINGS.deleteOptionConfirmPrefix} "${value}" (${CATEGORY_LABELS[category]}) ${STRINGS.deleteOptionConfirmSuffix}`,
@@ -1740,15 +1894,14 @@ function bindEvents() {
   }
 
   // Header reload button & table print button
-  els.reloadPageBtn.addEventListener('click', () => {
-    window.location.reload();
-  });
+  els.reloadPageBtn.addEventListener('click', handleReloadWithProgress);
   els.tablePrintBtn.addEventListener('click', handlePrintPdf);
 
   // Dropdown management buttons & Enter key per field
   document.querySelectorAll('[data-add-category]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const category = btn.dataset.addCategory;
+      if (!CATEGORIES.includes(category)) return;
       const input = document.querySelector(`[data-category-input="${category}"]`);
       if (!input || btn.disabled) return;
       btn.disabled = true;
@@ -1767,6 +1920,7 @@ function bindEvents() {
       if (e.key === 'Enter') {
         e.preventDefault();
         const category = input.dataset.categoryInput;
+        if (!CATEGORIES.includes(category)) return;
         const addBtn = document.querySelector(`[data-add-category="${category}"]`);
         if (addBtn) addBtn.click();
       }

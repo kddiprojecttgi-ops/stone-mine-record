@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>ကျောက်စာရင်း — Stone Mine Record</title>
     <meta
       name="description"
@@ -887,6 +888,39 @@
         </nav>
       </div>
     </footer>
+
+    <!-- Reload Progress Overlay -->
+    <div id="reload-overlay" class="reload-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="reload-overlay-title" hidden>
+      <div class="reload-card">
+        <div class="reload-ring-wrap">
+          <svg class="reload-ring" viewBox="0 0 88 88" width="88" height="88" aria-hidden="true">
+            <circle class="reload-ring-track" cx="44" cy="44" r="37" fill="none" stroke-width="6" />
+            <circle
+              id="reload-ring-progress"
+              class="reload-ring-fill"
+              cx="44"
+              cy="44"
+              r="37"
+              fill="none"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span id="reload-percent-text" class="reload-percent mono-input">0%</span>
+        </div>
+        <p id="reload-overlay-title" class="reload-title" data-str="reloadProgressTitle">ဒေတာများ ပြန်လည်ရယူနေပါသည်...</p>
+        <div
+          id="reload-progressbar"
+          class="reload-bar-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="reload-bar-fill" class="reload-bar-fill"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- Toast Notification -->
     <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
