@@ -42,25 +42,14 @@
     <meta name="apple-mobile-web-app-title" content="ကျောက်စာရင်း" />
   </head>
   <body>
-    <!-- Top Header with Title Row + Shortcut Bar -->
+    <!-- Non-sticky Top Header (scrolls naturally with page) -->
     <header class="top-bar no-print">
       <div class="container top-bar-inner">
         <a href="#top" class="brand-wordmark" data-str="appTitle">ကျောက်စာရင်း</a>
 
         <div class="top-actions">
-          <button type="button" id="reload-page-btn" class="btn btn-primary">
-            <svg
-              class="btn-icon"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+          <button type="button" id="reload-page-btn" class="btn btn-header-action">
+            <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
@@ -73,9 +62,9 @@
 
       <div class="shortcut-bar-wrap">
         <nav class="container shortcut-bar" aria-label="Section shortcuts">
-          <a href="#stone-calc-section" class="shortcut-text-link" data-str="shortcutStoneCalc">ကျောက်ဖိုးတွက်ရန်</a>
-          <a href="#cleared-records-section" class="shortcut-text-link" data-str="shortcutRecordsTable">ငွေရှင်းပြီးမှတ်တမ်း</a>
-          <a href="#dropdown-section" class="shortcut-text-link" data-str="shortcutManageDropdowns">စာရင်းများစီမံခန့်ခွဲရန်</a>
+          <a href="#stone-calc-section" class="shortcut-text-link shortcut-amber" data-str="shortcutStoneCalc">ကျောက်ဖိုးတွက်ရန်</a>
+          <a href="#cleared-records-section" class="shortcut-text-link shortcut-emerald" data-str="shortcutRecordsTable">ငွေရှင်းပြီးမှတ်တမ်း</a>
+          <a href="#dropdown-section" class="shortcut-text-link shortcut-violet" data-str="shortcutManageDropdowns">စာရင်းများစီမံခန့်ခွဲရန်</a>
         </nav>
       </div>
     </header>
@@ -108,10 +97,20 @@
       </section>
 
       <!-- Form Above Table: Add New Stone Mine Record -->
-      <section id="add-record-section" class="surface-section no-print" aria-labelledby="add-record-heading">
+      <section id="add-record-section" class="surface-section theme-blue no-print" aria-labelledby="add-record-heading">
         <div class="section-header">
-          <div>
-            <h2 id="add-record-heading" class="section-title" data-str="addRecordTitle">မှတ်တမ်းအသစ် ထည့်သွင်းရန်</h2>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-blue" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="add-record-heading" class="section-title" data-str="addRecordTitle">မှတ်တမ်းအသစ် ထည့်သွင်းရန်</h2>
+            </div>
           </div>
         </div>
 
@@ -119,6 +118,12 @@
           <div class="form-grid">
             <div class="field-group">
               <label for="rec-date" class="field-label">
+                <svg class="label-icon icon-blue" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
                 <span data-str="fields.date">နေ့စွဲ</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -127,6 +132,13 @@
 
             <div class="field-group">
               <label for="rec-truck" class="field-label">
+                <svg class="label-icon icon-indigo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                  <path d="M15 18H9" />
+                  <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                  <circle cx="17" cy="18" r="2" />
+                  <circle cx="7" cy="18" r="2" />
+                </svg>
                 <span data-str="fields.truckNumber">ကားနံပါတ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -135,6 +147,9 @@
 
             <div class="field-group">
               <label for="rec-quarry" class="field-label">
+                <svg class="label-icon icon-emerald" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
+                </svg>
                 <span data-str="fields.quarryName">ကျောက်ကွင်း</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -143,6 +158,11 @@
 
             <div class="field-group">
               <label for="rec-size" class="field-label">
+                <svg class="label-icon icon-amber" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 17 12 22 22 17" />
+                  <polyline points="2 12 12 17 22 12" />
+                </svg>
                 <span data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -151,6 +171,13 @@
 
             <div class="field-group">
               <label for="rec-kyin" class="field-label">
+                <svg class="label-icon icon-violet" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+                  <path d="m14.5 12.5 2-2" />
+                  <path d="m11.5 9.5 2-2" />
+                  <path d="m8.5 6.5 2-2" />
+                  <path d="m17.5 15.5 2-2" />
+                </svg>
                 <span data-str="fields.kyin">ကျင်း</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -159,6 +186,9 @@
 
             <div class="field-group">
               <label for="rec-kiln" class="field-label">
+                <svg class="label-icon icon-orange" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
                 <span data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -166,7 +196,12 @@
             </div>
 
             <div class="field-group">
-              <label for="rec-remark" class="field-label" data-str="fields.remark">မှတ်ချက်</label>
+              <label for="rec-remark" class="field-label">
+                <svg class="label-icon icon-teal" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span data-str="fields.remark">မှတ်ချက်</span>
+              </label>
               <input
                 type="text"
                 id="rec-remark"
@@ -181,11 +216,20 @@
           <div class="form-footer">
             <p id="add-record-error" class="form-error" role="alert" hidden></p>
             <div class="form-buttons">
-              <button type="button" id="reset-record-btn" class="btn btn-secondary" data-str="resetFormBtn">
-                ပြန်ရှင်းမည်
+              <button type="button" id="reset-record-btn" class="btn btn-secondary">
+                <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span data-str="resetFormBtn">ပြန်ရှင်းမည်</span>
               </button>
-              <button type="submit" id="submit-record-btn" class="btn btn-primary" data-str="addRecordBtn">
-                မှတ်တမ်းသိမ်းမည်
+              <button type="submit" id="submit-record-btn" class="btn btn-primary">
+                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span data-str="addRecordBtn">မှတ်တမ်းသိမ်းမည်</span>
               </button>
             </div>
           </div>
@@ -193,7 +237,7 @@
       </section>
 
       <!-- Records Table Section -->
-      <section id="records-section" class="surface-section" aria-labelledby="records-heading">
+      <section id="records-section" class="surface-section theme-indigo" aria-labelledby="records-heading">
         <!-- Print-Only Report Header -->
         <div class="print-header">
           <h1 id="print-title" data-str="printReportTitle"></h1>
@@ -207,16 +251,34 @@
         </div>
 
         <div class="table-toolbar no-print">
-          <div class="toolbar-left">
-            <h2 id="records-heading" class="section-title" data-str="recordsTitle">မှတ်တမ်းများ စာရင်း</h2>
-            <p id="records-count-text" class="records-meta"></p>
+          <div class="toolbar-left section-title-group">
+            <span class="section-icon-tile tile-indigo" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 9h18" />
+                <path d="M3 15h18" />
+                <path d="M9 3v18" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="records-heading" class="section-title" data-str="recordsTitle">မှတ်တမ်းများ စာရင်း</h2>
+              <p id="records-count-text" class="records-meta"></p>
+            </div>
           </div>
           <div class="toolbar-right">
-            <button type="button" id="clear-filters-btn" class="btn btn-secondary" hidden data-str="clearFiltersBtn">
-              စစ်ထုတ်မှု ရှင်းမည်
+            <button type="button" id="clear-filters-btn" class="btn btn-secondary" hidden>
+              <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <span data-str="clearFiltersBtn">စစ်ထုတ်မှု ရှင်းမည်</span>
             </button>
-            <button type="button" id="table-print-btn" class="btn btn-secondary" data-str="printPdfBtn">
-              PDF ထုတ်မည် / Print
+            <button type="button" id="table-print-btn" class="btn btn-teal-outline">
+              <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              <span data-str="printPdfBtn">PDF ထုတ်မည် / Print</span>
             </button>
           </div>
         </div>
@@ -404,11 +466,19 @@
       </section>
 
       <!-- Cleared Records Section (Remark = "ရှင်းပြီး" only, no filter) -->
-      <section id="cleared-records-section" class="surface-section" aria-labelledby="cleared-heading">
+      <section id="cleared-records-section" class="surface-section theme-emerald" aria-labelledby="cleared-heading">
         <div class="table-toolbar no-print">
-          <div class="toolbar-left">
-            <h2 id="cleared-heading" class="section-title" data-str="clearedRecordsTitle">ငွေရှင်းပြီးမှတ်တမ်း</h2>
-            <p id="cleared-count-text" class="records-meta"></p>
+          <div class="toolbar-left section-title-group">
+            <span class="section-icon-tile tile-emerald" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="cleared-heading" class="section-title" data-str="clearedRecordsTitle">ငွေရှင်းပြီးမှတ်တမ်း</h2>
+              <p id="cleared-count-text" class="records-meta"></p>
+            </div>
           </div>
         </div>
 
@@ -433,20 +503,42 @@
       </section>
 
       <!-- Stone Cost Calculator Section (Under Records Table) -->
-      <section id="stone-calc-section" class="surface-section no-print" aria-labelledby="stone-calc-heading">
+      <section id="stone-calc-section" class="surface-section theme-amber no-print" aria-labelledby="stone-calc-heading">
         <div class="section-header">
-          <div>
-            <h2 id="stone-calc-heading" class="section-title" data-str="stoneCalcTitle">ကျောက်ဖိုးတွက်ရန်</h2>
-            <p class="section-desc" data-str="stoneCalcDesc"></p>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-amber" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="2" width="16" height="20" rx="2" />
+                <line x1="8" y1="6" x2="16" y2="6" />
+                <line x1="16" y1="14" x2="16" y2="18" />
+                <path d="M16 10h.01" />
+                <path d="M12 10h.01" />
+                <path d="M8 10h.01" />
+                <path d="M12 14h.01" />
+                <path d="M8 14h.01" />
+                <path d="M12 18h.01" />
+                <path d="M8 18h.01" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="stone-calc-heading" class="section-title" data-str="stoneCalcTitle">ကျောက်ဖိုးတွက်ရန်</h2>
+              <p class="section-desc" data-str="stoneCalcDesc"></p>
+            </div>
           </div>
         </div>
 
         <form id="stone-calc-form" class="stone-calc-form" novalidate>
           <div class="calc-columns">
             <!-- 6x9 Stone Column -->
-            <div class="calc-column">
+            <div class="calc-column calc-col-blue">
               <div class="calc-row calc-row-input">
-                <label for="calc-price-6x9" class="field-label" data-str="calcPrice6x9Label">6x9 ဈေး</label>
+                <label for="calc-price-6x9" class="field-label">
+                  <svg class="label-icon icon-blue" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+                    <path d="M7 7h.01" />
+                  </svg>
+                  <span data-str="calcPrice6x9Label">6x9 ဈေး</span>
+                </label>
                 <div class="calc-input-wrap">
                   <input
                     type="number"
@@ -479,9 +571,15 @@
             </div>
 
             <!-- 2x4 Stone Column -->
-            <div class="calc-column">
+            <div class="calc-column calc-col-green">
               <div class="calc-row calc-row-input">
-                <label for="calc-price-2x4" class="field-label" data-str="calcPrice2x4Label">2x4 ဈေး</label>
+                <label for="calc-price-2x4" class="field-label">
+                  <svg class="label-icon icon-emerald" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+                    <path d="M7 7h.01" />
+                  </svg>
+                  <span data-str="calcPrice2x4Label">2x4 ဈေး</span>
+                </label>
                 <div class="calc-input-wrap">
                   <input
                     type="number"
@@ -515,18 +613,41 @@
           </div>
 
           <div class="calc-total-row">
-            <span class="calc-total-label" data-str="calcTotalCostLabel">စုစုပေါင်း</span>
+            <span class="calc-total-label">
+              <svg class="label-icon icon-amber" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+                <path d="M7 6h1v4" />
+                <path d="m16.71 13.88.7.71-2.82 2.82" />
+              </svg>
+              <span data-str="calcTotalCostLabel">စုစုပေါင်း</span>
+            </span>
             <strong id="calc-total-cost" class="calc-total-value mono-input">0 ကျပ်</strong>
           </div>
         </form>
       </section>
 
       <!-- Form Under Table: Manage Dropdown Options (Collapsed by default) -->
-      <section id="dropdown-section" class="surface-section no-print" aria-labelledby="dropdown-heading">
+      <section id="dropdown-section" class="surface-section theme-violet no-print" aria-labelledby="dropdown-heading">
         <div class="section-header collapsible-header">
-          <h2 id="dropdown-heading" class="section-title" data-str="dropdownSectionTitle">
-            Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်
-          </h2>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-violet" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="21" y1="4" x2="14" y2="4" />
+                <line x1="10" y1="4" x2="3" y2="4" />
+                <line x1="21" y1="12" x2="12" y2="12" />
+                <line x1="8" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="20" x2="16" y2="20" />
+                <line x1="12" y1="20" x2="3" y2="20" />
+                <line x1="14" y1="2" x2="14" y2="6" />
+                <line x1="8" y1="10" x2="8" y2="14" />
+                <line x1="16" y1="18" x2="16" y2="22" />
+              </svg>
+            </span>
+            <h2 id="dropdown-heading" class="section-title" data-str="dropdownSectionTitle">
+              Dropdown ရွေးချယ်စရာများ စီမံခန့်ခွဲရန်
+            </h2>
+          </div>
           <button
             type="button"
             id="dropdown-toggle-btn"
@@ -535,18 +656,7 @@
             aria-controls="dropdown-manager-body"
           >
             <span id="dropdown-toggle-label" data-str="expandDropdownsBtn">ဖွင့်မည်</span>
-            <svg
-              class="chevron-icon"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+            <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
@@ -556,153 +666,174 @@
           <p class="section-desc collapsible-desc" data-str="dropdownSectionDesc"></p>
 
           <form id="dropdown-manager-form" class="dropdown-manager-form" novalidate>
-          <div class="dropdown-grid">
-            <!-- Truck Number Options -->
-            <div class="dropdown-panel" data-category="truck_number">
-              <label for="opt-input-truck" class="field-label" data-str="fields.truckNumber">ကားနံပါတ်</label>
-              <div class="inline-add-row">
-                <input
-                  type="text"
-                  id="opt-input-truck"
-                  class="form-control"
-                  data-category-input="truck_number"
-                  data-str-placeholder="dropdownInputPlaceholders.truckNumber"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-add-opt"
-                  data-add-category="truck_number"
-                  data-str="addItemBtn"
-                >
-                  ထည့်မည်
-                </button>
+            <div class="dropdown-grid">
+              <!-- Truck Number Options -->
+              <div class="dropdown-panel" data-category="truck_number">
+                <label for="opt-input-truck" class="field-label">
+                  <svg class="label-icon icon-indigo" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                    <path d="M15 18H9" />
+                    <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                    <circle cx="17" cy="18" r="2" />
+                    <circle cx="7" cy="18" r="2" />
+                  </svg>
+                  <span data-str="fields.truckNumber">ကားနံပါတ်</span>
+                </label>
+                <div class="inline-add-row">
+                  <input
+                    type="text"
+                    id="opt-input-truck"
+                    class="form-control"
+                    data-category-input="truck_number"
+                    data-str-placeholder="dropdownInputPlaceholders.truckNumber"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-violet-soft btn-add-opt" data-add-category="truck_number">
+                    <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span data-str="addItemBtn">ထည့်မည်</span>
+                  </button>
+                </div>
+                <ul class="option-list" id="opt-list-truck_number" aria-label="Truck number options"></ul>
               </div>
-              <ul class="option-list" id="opt-list-truck_number" aria-label="Truck number options"></ul>
-            </div>
 
-            <!-- Quarry Name Options -->
-            <div class="dropdown-panel" data-category="quarry_name">
-              <label for="opt-input-quarry" class="field-label" data-str="fields.quarryName">ကျောက်ကွင်း</label>
-              <div class="inline-add-row">
-                <input
-                  type="text"
-                  id="opt-input-quarry"
-                  class="form-control"
-                  data-category-input="quarry_name"
-                  data-str-placeholder="dropdownInputPlaceholders.quarryName"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-add-opt"
-                  data-add-category="quarry_name"
-                  data-str="addItemBtn"
-                >
-                  ထည့်မည်
-                </button>
+              <!-- Quarry Name Options -->
+              <div class="dropdown-panel" data-category="quarry_name">
+                <label for="opt-input-quarry" class="field-label">
+                  <svg class="label-icon icon-emerald" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
+                  </svg>
+                  <span data-str="fields.quarryName">ကျောက်ကွင်း</span>
+                </label>
+                <div class="inline-add-row">
+                  <input
+                    type="text"
+                    id="opt-input-quarry"
+                    class="form-control"
+                    data-category-input="quarry_name"
+                    data-str-placeholder="dropdownInputPlaceholders.quarryName"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-violet-soft btn-add-opt" data-add-category="quarry_name">
+                    <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span data-str="addItemBtn">ထည့်မည်</span>
+                  </button>
+                </div>
+                <ul class="option-list" id="opt-list-quarry_name" aria-label="Quarry options"></ul>
               </div>
-              <ul class="option-list" id="opt-list-quarry_name" aria-label="Quarry options"></ul>
-            </div>
 
-            <!-- Stone Size Options -->
-            <div class="dropdown-panel" data-category="stone_size">
-              <label for="opt-input-size" class="field-label" data-str="fields.stoneSize">ကျောက်ဆိုဒ်</label>
-              <div class="inline-add-row">
-                <input
-                  type="text"
-                  id="opt-input-size"
-                  class="form-control"
-                  data-category-input="stone_size"
-                  data-str-placeholder="dropdownInputPlaceholders.stoneSize"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-add-opt"
-                  data-add-category="stone_size"
-                  data-str="addItemBtn"
-                >
-                  ထည့်မည်
-                </button>
+              <!-- Stone Size Options -->
+              <div class="dropdown-panel" data-category="stone_size">
+                <label for="opt-input-size" class="field-label">
+                  <svg class="label-icon icon-amber" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                    <polyline points="2 17 12 22 22 17" />
+                    <polyline points="2 12 12 17 22 12" />
+                  </svg>
+                  <span data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
+                </label>
+                <div class="inline-add-row">
+                  <input
+                    type="text"
+                    id="opt-input-size"
+                    class="form-control"
+                    data-category-input="stone_size"
+                    data-str-placeholder="dropdownInputPlaceholders.stoneSize"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-violet-soft btn-add-opt" data-add-category="stone_size">
+                    <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span data-str="addItemBtn">ထည့်မည်</span>
+                  </button>
+                </div>
+                <ul class="option-list" id="opt-list-stone_size" aria-label="Stone size options"></ul>
               </div>
-              <ul class="option-list" id="opt-list-stone_size" aria-label="Stone size options"></ul>
-            </div>
 
-            <!-- Kyin Options -->
-            <div class="dropdown-panel" data-category="kyin">
-              <label for="opt-input-kyin" class="field-label" data-str="fields.kyin">ကျင်း</label>
-              <div class="inline-add-row">
-                <input
-                  type="text"
-                  id="opt-input-kyin"
-                  class="form-control"
-                  data-category-input="kyin"
-                  data-str-placeholder="dropdownInputPlaceholders.kyin"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-add-opt"
-                  data-add-category="kyin"
-                  data-str="addItemBtn"
-                >
-                  ထည့်မည်
-                </button>
+              <!-- Kyin Options -->
+              <div class="dropdown-panel" data-category="kyin">
+                <label for="opt-input-kyin" class="field-label">
+                  <svg class="label-icon icon-violet" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+                    <path d="m14.5 12.5 2-2" />
+                    <path d="m11.5 9.5 2-2" />
+                    <path d="m8.5 6.5 2-2" />
+                    <path d="m17.5 15.5 2-2" />
+                  </svg>
+                  <span data-str="fields.kyin">ကျင်း</span>
+                </label>
+                <div class="inline-add-row">
+                  <input
+                    type="text"
+                    id="opt-input-kyin"
+                    class="form-control"
+                    data-category-input="kyin"
+                    data-str-placeholder="dropdownInputPlaceholders.kyin"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-violet-soft btn-add-opt" data-add-category="kyin">
+                    <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span data-str="addItemBtn">ထည့်မည်</span>
+                  </button>
+                </div>
+                <ul class="option-list" id="opt-list-kyin" aria-label="Kyin options"></ul>
               </div>
-              <ul class="option-list" id="opt-list-kyin" aria-label="Kyin options"></ul>
-            </div>
 
-            <!-- Kiln Number Options -->
-            <div class="dropdown-panel" data-category="kiln_number">
-              <label for="opt-input-kiln" class="field-label" data-str="fields.kilnNumber">ဖိုနံပါတ်</label>
-              <div class="inline-add-row">
-                <input
-                  type="text"
-                  id="opt-input-kiln"
-                  class="form-control"
-                  data-category-input="kiln_number"
-                  data-str-placeholder="dropdownInputPlaceholders.kilnNumber"
-                  autocomplete="off"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-add-opt"
-                  data-add-category="kiln_number"
-                  data-str="addItemBtn"
-                >
-                  ထည့်မည်
-                </button>
+              <!-- Kiln Number Options -->
+              <div class="dropdown-panel" data-category="kiln_number">
+                <label for="opt-input-kiln" class="field-label">
+                  <svg class="label-icon icon-orange" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                  </svg>
+                  <span data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
+                </label>
+                <div class="inline-add-row">
+                  <input
+                    type="text"
+                    id="opt-input-kiln"
+                    class="form-control"
+                    data-category-input="kiln_number"
+                    data-str-placeholder="dropdownInputPlaceholders.kilnNumber"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-violet-soft btn-add-opt" data-add-category="kiln_number">
+                    <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span data-str="addItemBtn">ထည့်မည်</span>
+                  </button>
+                </div>
+                <ul class="option-list" id="opt-list-kiln_number" aria-label="Kiln number options"></ul>
               </div>
-              <ul class="option-list" id="opt-list-kiln_number" aria-label="Kiln number options"></ul>
             </div>
-          </div>
-        </form>
+          </form>
         </div>
       </section>
 
       <!-- Form Under Dropdown Section: Backup & Restore (Collapsed by default) -->
-      <section id="backup-section" class="surface-section no-print" aria-labelledby="backup-heading">
+      <section id="backup-section" class="surface-section theme-teal no-print" aria-labelledby="backup-heading">
         <div class="section-header collapsible-header">
-          <h2 id="backup-heading" class="section-title backup-title-wrap">
-            <svg
-              class="backup-title-icon"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <ellipse cx="12" cy="5" rx="9" ry="3" />
-              <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
-              <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
-            </svg>
-            <span data-str="backupSectionTitle">Backup &amp; Restore</span>
-          </h2>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-teal" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+              </svg>
+            </span>
+            <h2 id="backup-heading" class="section-title" data-str="backupSectionTitle">Backup &amp; Restore</h2>
+          </div>
           <button
             type="button"
             id="backup-toggle-btn"
@@ -711,18 +842,7 @@
             aria-controls="backup-manager-body"
           >
             <span id="backup-toggle-label" data-str="expandDropdownsBtn">ဖွင့်မည်</span>
-            <svg
-              class="chevron-icon"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+            <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
@@ -733,19 +853,8 @@
             <div class="backup-block">
               <p class="backup-block-desc" data-str="backupDownloadDesc"></p>
               <div class="backup-block-action">
-                <button type="button" id="download-backup-btn" class="btn btn-dark-solid">
-                  <svg
-                    class="btn-icon"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
+                <button type="button" id="download-backup-btn" class="btn btn-teal-solid">
+                  <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
                     <line x1="12" x2="12" y1="15" y2="3" />
@@ -759,18 +868,7 @@
               <p class="backup-block-desc" data-str="backupRestoreDesc"></p>
               <div class="backup-block-action">
                 <button type="button" id="restore-backup-btn" class="btn btn-secondary">
-                  <svg
-                    class="btn-icon"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" x2="12" y1="3" y2="15" />
@@ -791,7 +889,15 @@
     <div id="edit-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" hidden>
       <div class="modal-dialog">
         <div class="modal-header">
-          <h3 id="edit-modal-title" class="modal-title" data-str="editModalTitle">မှတ်တမ်း ပြင်ဆင်ရန်</h3>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-blue tile-sm" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </span>
+            <h3 id="edit-modal-title" class="modal-title" data-str="editModalTitle">မှတ်တမ်း ပြင်ဆင်ရန်</h3>
+          </div>
           <button type="button" class="modal-close-btn" id="edit-modal-close" aria-label="Close">&times;</button>
         </div>
         <form id="edit-record-form" class="modal-body" novalidate>
@@ -799,6 +905,12 @@
           <div class="modal-grid">
             <div class="field-group">
               <label for="edit-rec-date" class="field-label">
+                <svg class="label-icon icon-blue" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
                 <span data-str="fields.date">နေ့စွဲ</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -806,6 +918,13 @@
             </div>
             <div class="field-group">
               <label for="edit-rec-truck" class="field-label">
+                <svg class="label-icon icon-indigo" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                  <path d="M15 18H9" />
+                  <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                  <circle cx="17" cy="18" r="2" />
+                  <circle cx="7" cy="18" r="2" />
+                </svg>
                 <span data-str="fields.truckNumber">ကားနံပါတ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -813,6 +932,9 @@
             </div>
             <div class="field-group">
               <label for="edit-rec-quarry" class="field-label">
+                <svg class="label-icon icon-emerald" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
+                </svg>
                 <span data-str="fields.quarryName">ကျောက်ကွင်း</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -820,6 +942,11 @@
             </div>
             <div class="field-group">
               <label for="edit-rec-size" class="field-label">
+                <svg class="label-icon icon-amber" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 17 12 22 22 17" />
+                  <polyline points="2 12 12 17 22 12" />
+                </svg>
                 <span data-str="fields.stoneSize">ကျောက်ဆိုဒ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -827,6 +954,13 @@
             </div>
             <div class="field-group">
               <label for="edit-rec-kyin" class="field-label">
+                <svg class="label-icon icon-violet" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+                  <path d="m14.5 12.5 2-2" />
+                  <path d="m11.5 9.5 2-2" />
+                  <path d="m8.5 6.5 2-2" />
+                  <path d="m17.5 15.5 2-2" />
+                </svg>
                 <span data-str="fields.kyin">ကျင်း</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
@@ -834,13 +968,21 @@
             </div>
             <div class="field-group">
               <label for="edit-rec-kiln" class="field-label">
+                <svg class="label-icon icon-orange" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
                 <span data-str="fields.kilnNumber">ဖိုနံပါတ်</span>
                 <span class="required-mark" aria-hidden="true">*</span>
               </label>
               <select id="edit-rec-kiln" class="form-control" required></select>
             </div>
             <div class="field-group field-group-full">
-              <label for="edit-rec-remark" class="field-label" data-str="fields.remark">မှတ်ချက်</label>
+              <label for="edit-rec-remark" class="field-label">
+                <svg class="label-icon icon-teal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span data-str="fields.remark">မှတ်ချက်</span>
+              </label>
               <input
                 type="text"
                 id="edit-rec-remark"
@@ -853,7 +995,12 @@
           <p id="edit-record-error" class="form-error" role="alert" hidden></p>
           <div class="modal-footer">
             <button type="button" id="edit-cancel-btn" class="btn btn-secondary" data-str="cancelBtn">မလုပ်တော့ပါ</button>
-            <button type="submit" id="edit-save-btn" class="btn btn-primary" data-str="saveChangesBtn">ပြင်ဆင်မှု သိမ်းမည်</button>
+            <button type="submit" id="edit-save-btn" class="btn btn-primary">
+              <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span data-str="saveChangesBtn">ပြင်ဆင်မှု သိမ်းမည်</span>
+            </button>
           </div>
         </form>
       </div>
@@ -863,7 +1010,17 @@
     <div id="confirm-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
       <div class="modal-dialog modal-dialog-sm">
         <div class="modal-header">
-          <h3 id="confirm-modal-title" class="modal-title"></h3>
+          <div class="section-title-group">
+            <span class="section-icon-tile tile-danger tile-sm" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+              </svg>
+            </span>
+            <h3 id="confirm-modal-title" class="modal-title"></h3>
+          </div>
           <button type="button" class="modal-close-btn" id="confirm-modal-close" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">
@@ -883,8 +1040,8 @@
     <footer class="bottom-footer-bar no-print">
       <div class="container bottom-footer-inner">
         <nav class="shortcut-bar bottom-shortcut-bar" aria-label="Bottom section shortcuts">
-          <a href="#add-record-section" class="shortcut-text-link" data-str="shortcutBottomAddRecord">မှတ်တမ်းအသစ်ထည့်ရန်</a>
-          <a href="#records-section" class="shortcut-text-link" data-str="shortcutBottomRecordsTable">မှတ်တမ်းဇယား</a>
+          <a href="#add-record-section" class="shortcut-text-link shortcut-blue" data-str="shortcutBottomAddRecord">မှတ်တမ်းအသစ်ထည့်ရန်</a>
+          <a href="#records-section" class="shortcut-text-link shortcut-indigo" data-str="shortcutBottomRecordsTable">မှတ်တမ်းဇယား</a>
         </nav>
       </div>
     </footer>
@@ -894,6 +1051,12 @@
       <div class="reload-card">
         <div class="reload-ring-wrap">
           <svg class="reload-ring" viewBox="0 0 88 88" width="88" height="88" aria-hidden="true">
+            <defs>
+              <linearGradient id="reload-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#0d9488" />
+              </linearGradient>
+            </defs>
             <circle class="reload-ring-track" cx="44" cy="44" r="37" fill="none" stroke-width="6" />
             <circle
               id="reload-ring-progress"
